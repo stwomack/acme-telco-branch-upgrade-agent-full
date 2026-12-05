@@ -48,6 +48,19 @@ async def connect_worker_client(settings: Settings, mode: str) -> Client:
     return await Client.connect(settings.temporal_address, namespace=settings.temporal_namespace, plugins=[build_plugin(mode)])
 
 
+# After a hard kill, the next Workflow task waits on the dead Worker's sticky queue
+# until this timeout moves it to the normal queue (SDK default 10 s). Case
+# histories are small, so a short timeout costs little and the restarted Worker
+# resumes the case within a couple of seconds.
+STICKY_SCHEDULE_TO_START = timedelta(seconds=2)
+
+
 def build_worker(client: Client, task_queue: str) -> Worker:
     """The Worker picks the OpenAIAgentsPlugin up from the Client."""
-    return Worker(client, task_queue=task_queue, workflows=[BranchUpgradeCase], activities=WORKER_ACTIVITIES)
+    return Worker(
+        client,
+        task_queue=task_queue,
+        workflows=[BranchUpgradeCase],
+        activities=WORKER_ACTIVITIES,
+        sticky_queue_schedule_to_start_timeout=STICKY_SCHEDULE_TO_START,
+    )

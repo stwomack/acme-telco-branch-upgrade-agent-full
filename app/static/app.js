@@ -103,7 +103,13 @@ function renderBlocks(blocks) {
     if (el !== expectedPrev) thread.insertBefore(el, expectedPrev);
     prev = el;
   }
-  if (grew && prev) prev.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  if (grew && prev) {
+    // A case's first render (open, refresh, back) lands on its newest card at once;
+    // cards that arrive later scroll in smoothly.
+    const first = renderBlocks.shownFor !== app.caseId;
+    renderBlocks.shownFor = app.caseId;
+    prev.scrollIntoView({ behavior: first ? 'auto' : 'smooth', block: 'end' });
+  }
 }
 
 // evidence helpers

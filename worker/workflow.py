@@ -229,7 +229,7 @@ class BranchUpgradeCase:
                 return await self._finish(c.STATUS_ERROR, f"Order submission for {line['site_name']} failed: {_failure_reason(exc)}")
             orders.append(receipt)
             self._set(orders=list(orders))
-        return await self._finish(c.STATUS_COMPLETED, f"Submitted {len(orders)} order(s).")
+        return await self._finish(c.STATUS_COMPLETED, f"Submitted {len(orders)} order{'' if len(orders) == 1 else 's'}.")
 
     async def _finish(self, status: str, reason: str) -> dict:
         while self._pending:

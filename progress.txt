@@ -209,3 +209,13 @@ Gotchas: an early manual check of mine mis-quoted env vars and briefly ran the s
 - scripts/check-style.sh scans README.md, RUNBOOK.md, TALK_TRACK.md, CONTRACT.md, Makefile, app, worker, services, shared, scripts, tests and VERIFICATION-REPORT.md when present. It checks em and en dashes (also as HTML entities), emoji ranges and .style-denylist names. Denylist hits print the entry number, never the name.
 - Gotcha: \u escapes typed into a heredoc arrived as literal characters, so the checker flagged its own regex. The file now holds only ASCII escapes. Test inputs are built with chr() or split strings so the test file stays clean.
 - Verification: ./scripts/check-style.sh clean, 95 files, exit 0. tests/unit/test_check_style.py 14 passed.
+
+## S15 Five-minute rehearsal in a real browser (2026-12-05)
+- Temporal check: localhost:7233 Namespace default answered.
+- Added tests/browser/test_a10_rehearsal.py. It writes test-results/a10-rehearsal.json and eight screenshots under test-results/a10/ (gitignored). S16 and S18 can reuse them. Set A10_RECORD_DIR to write elsewhere.
+- Rough edge 1: the case took 11 s to finish after worker-start.sh. Cause: after SIGKILL, the Signal's Workflow task sits on the dead Worker's sticky queue until sticky_queue_schedule_to_start_timeout (SDK 1.37.0 default 10 s, read in temporalio/worker/_worker.py). Set STICKY_SCHEDULE_TO_START = 2 s in worker/runtime.py build_worker. Restart to completed now about 2.4 s.
+- Rough edge 2: after a refresh the transcript did not reliably land on the newest card, so the Approval received banner could be off screen. renderBlocks now jumps to the newest card on a case's first render and smooth-scrolls only later arrivals. A10 asserts the banner is in the viewport after refresh.
+- Rough edge 3: the completion reason said "order(s)". It now pluralizes (a string in an Activity input, so replay is unaffected).
+- Remaining, recorded as expected: an open page logs net::ERR_CONNECTION_REFUSED in the console while the web app is stopped during a warm restart. Nothing appears on screen, and the page recovers on its own.
+- Verification: .venv/bin/pytest tests/browser -q -k test_a10_ passed. Full tests/browser: 2 passed. tests/recovery and tests/approval rerun after the Worker change: 10 passed. check-style clean.
+- Latest timings: cold start 2.25 s, presenter path 37.7 s (40.0 s after setup), warm start 2.26 s.

@@ -440,8 +440,8 @@
       "verification": [
         ".venv/bin/pytest tests/browser -q -k test_a10_"
       ],
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "tests/browser/test_a10_rehearsal.py starts from an empty data directory with ./scripts/start.sh --rehearsal and runs the full path in Chromium (St. Louis fault, worker-crash.sh at Awaiting approval, offline approve, refresh, worker-start.sh), then stop.sh plus a warm start.sh and a second fresh case. Latest run: cold start 2.25 s, presenter path 37.72 s (39.97 s after setup), send to Awaiting approval 30.69 s, restart to completed 2.39 s, warm start 2.26 s. Sample: Workflow test-a10-cc7c666a-1eda395516d3, Run 01a247e3-c75e-7553-8d28-83de6b230f0e, receipt ORD-B0F1AF3A; second case test-a10-cc7c666a-7569b01d2a56 receipt ORD-3CE68397. Record and screenshots go to test-results/a10-rehearsal.json and test-results/a10/ (gitignored) for the report. Rough edges found and fixed: 11 s resume after restart (sticky queue timeout lowered to 2 s), banner off screen after refresh (first render jumps to the newest card), 'order(s)' wording. Remaining note: the open page logs connection-refused console errors while the web app is stopped; nothing shows on screen."
     },
     {
       "id": "S16",
