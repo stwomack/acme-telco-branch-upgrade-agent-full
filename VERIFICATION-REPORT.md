@@ -63,9 +63,9 @@ After setup, rehearsal mode and the test suite need no network access other than
 | --- | --- | --- |
 | Warm start, rehearsal, default ports | 2.32 s | `./scripts/stop.sh` then timed `./scripts/start.sh --rehearsal` |
 | Warm start, live, default ports | 3.22 s | Same with `--live`. Includes the OpenAI model check. |
-| Cold start from an empty data directory, rehearsal | 2.26 s | A10 |
+| Cold start from an empty data directory, rehearsal | 2.25 s | A10 |
 | Warm start in A10 after a full stop | 2.27 s | A10 |
-| Five-minute path, empty data directory to completed order | 39.8 s after setup (start 2.3 s, path 37.6 s) | A10 |
+| Five-minute path, empty data directory to completed order | 39.9 s after setup (start 2.3 s, path 37.7 s) | A10 |
 
 ## Commands executed
 
@@ -131,9 +131,9 @@ Model choice: OpenAI's model documentation lists `gpt-6-luna` with function call
 
 | | Value |
 | --- | --- |
-| Case (rehearsal, A10, crash at approval) | Workflow ID `test-a10-36b04af2-773c4a79491b`, Run ID `01a247fc-e892-759d-89b9-602d5f5d16c0` |
-| Order receipt | `ORD-97D74CF1`, order key `test-a10-36b04af2-773c4a79491b:st-louis:prop-7b92b7dbb756`, SVC-STL-40917, 50 to 1,000 Mbps, one submission |
-| Second fresh case (warm stack) | `test-a10-36b04af2-66d688614669`, receipt `ORD-F3EA94E6` |
+| Case (rehearsal, A10, crash at approval) | Workflow ID `test-a10-e53d331b-75998fa4d78d`, Run ID `01a24813-b9d3-7591-bbfc-bcf2e03ce368` |
+| Order receipt | `ORD-48698D7A`, order key `test-a10-e53d331b-75998fa4d78d:st-louis:prop-d08ca8d8c692`, SVC-STL-40917, 50 to 1,000 Mbps, one submission |
+| Second fresh case (warm stack) | `test-a10-e53d331b-a834094bdef2`, receipt `ORD-4F238563` |
 | Live case (A9) | `test-live-7fe4acf0-1175787dbbff`, receipt `ORD-03EA8262` |
 
 Test cases use their own task queue and Workflow ID prefix. A presenter case would look like `case-` followed by 12 hex characters on the `branch-upgrade` queue.
@@ -173,4 +173,4 @@ The last `./scripts/test.sh` of the build, run 2026-12-05 with all stories compl
 | Skipped | the five tests in `tests/live/test_a09_live.py`, which run only with `./scripts/test.sh --live` |
 | Live suite | `./scripts/test.sh --live` earlier the same day: 221 passed, 0 failed, 531.8 s |
 
-The A10 and A13 tests rewrote their records under `test-results/` during this run. The values in this report come from the copies committed under `verification/`, recorded by earlier passing runs of the same tests on the same day.
+The A10 and A13 tests rewrote their records under `test-results/` during this run. The values in this report come from the copies committed under `verification/`. The A10 and A13 copies were recaptured after the rebrand to the fictional Acme Telco name, in a passing run of the browser tests (3 passed).

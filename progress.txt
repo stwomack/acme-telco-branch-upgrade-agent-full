@@ -252,3 +252,8 @@ Gotchas: an early manual check of mine mis-quoted env vars and briefly ran the s
 - ./scripts/test.sh (run 1dd58fed): 216 passed, 5 skipped (live A9 tests, which need --live), 0 failed, 511.5 s, exit 0.
 - ./scripts/test.sh --live earlier the same day: 221 passed.
 - VERIFICATION-REPORT.md updated with the final run and checked against it. check-style clean.
+
+## Rebrand to Acme Telco (2026-12-05, user request)
+- Replaced the real carrier name with the fictional Acme Telco in README.md, TALK_TRACK.md, app/static/index.html (hero line), worker/agent.py (agent instructions), tests/browser/test_a01_main_path.py, prd.json (S10 criterion) and CLAUDE.md (overview and the role-label rule). BUILD-BRIEF.md left unchanged as the original source document.
+- Recaptured A10 and A13 screenshots and records into verification/ and updated the report's A10 sample IDs and timings.
+- Verification: tests/browser 3 passed (A1 asserts the new label); check-style clean. Live mode was not rerun after the agent instructions changed.
