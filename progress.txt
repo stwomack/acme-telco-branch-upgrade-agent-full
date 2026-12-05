@@ -176,3 +176,11 @@ Gotchas: an early manual check of mine mis-quoted env vars and briefly ran the s
 - Pitfall found by A1: a poll re-render could replace an attempts row between the presenter's click and the toggle event, losing the open state. Fix: read open rows before replacing markup and record toggles with one capturing listener on document.
 - Non-ASCII glyphs (check mark, box drawing) replaced with an inline SVG and ASCII so the S14 style checker has no borderline cases.
 - Verification: start.sh --rehearsal ok; pytest tests/browser -k test_a01_ 1 passed (twice, about 36 s each); stop.sh ok. tests/app, tests/contract and tests/unit: 27 passed.
+
+## S11 Worker crash at the approval wait (2026-12-05)
+- Temporal check: localhost:7233 Namespace default answered (server 1.32.2).
+- Added tests/recovery/test_a02_crash_at_approval.py. Browser stack fixtures moved from tests/browser/conftest.py to tests/browser_support.py; both test folders import them.
+- Counts compared across the restart come from Temporal history (completed invoke_model_activity and lookup Activities, Signal events) and the telecom API attempt log, which survive the Worker's death.
+- Gotcha: Playwright's sync API owns an event loop in the test thread, so Temporal client calls run through asyncio.run in a one-thread executor.
+- No product code changed: the S07 projection and receipts, the S09 crash script and the S10 page already handled the offline path.
+- Verification: .venv/bin/pytest tests/recovery -q -k test_a02_ 1 passed (twice, about 45 s). A1 rerun after the fixture move: 1 passed.

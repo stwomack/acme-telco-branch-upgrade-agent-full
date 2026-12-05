@@ -341,8 +341,8 @@
       "verification": [
         ".venv/bin/pytest tests/recovery -q -k test_a02_"
       ],
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "tests/recovery/test_a02_crash_at_approval.py drives an isolated rehearsal stack in Chromium. It waits for the visible Awaiting approval state with no active lookup and zero orders, runs worker-crash.sh, confirms the PID is gone, the web app and telecom API answer and Temporal reports the execution RUNNING, approves offline and refreshes (banner 'Approval received by Temporal', 0 orders, zero order attempts), then runs worker-start.sh. After restart: same Run ID, one Signal, one applied decision and no ignored ones, completed invoke_model_activity and lookup Activity counts from history unchanged, inventory attempt log unchanged with every attempt before the crash, one St. Louis order and zero Tulsa. Passed twice. Browser fixtures moved to tests/browser_support.py, shared by tests/browser and tests/recovery."
     },
     {
       "id": "S12",
