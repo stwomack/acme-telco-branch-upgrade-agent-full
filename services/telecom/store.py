@@ -7,6 +7,7 @@ transaction so the counter and the log never disagree.
 from __future__ import annotations
 
 import json
+import secrets
 import sqlite3
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -42,6 +43,36 @@ CREATE TABLE IF NOT EXISTS inventory_attempts (
     observed_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS inventory_attempts_case ON inventory_attempts (case_id, id);
+CREATE TABLE IF NOT EXISTS orders (
+    receipt_id TEXT PRIMARY KEY,
+    order_key TEXT NOT NULL UNIQUE,
+    case_id TEXT NOT NULL,
+    site TEXT NOT NULL,
+    proposal_id TEXT NOT NULL,
+    contents_json TEXT NOT NULL,
+    created_at TEXT NOT NULL,
+    UNIQUE (case_id, site, proposal_id)
+);
+CREATE TABLE IF NOT EXISTS order_fault_state (
+    case_id TEXT NOT NULL,
+    site TEXT NOT NULL,
+    lost_response_fired_at TEXT NOT NULL,
+    PRIMARY KEY (case_id, site)
+);
+CREATE TABLE IF NOT EXISTS order_attempts (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    case_id TEXT NOT NULL,
+    site TEXT NOT NULL,
+    order_key TEXT NOT NULL,
+    attempt_number INTEGER NOT NULL,
+    activity_id TEXT,
+    activity_attempt INTEGER,
+    http_status INTEGER NOT NULL,
+    outcome TEXT NOT NULL,
+    receipt_id TEXT,
+    observed_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS order_attempts_case ON order_attempts (case_id, id);
 """
 
 
@@ -178,6 +209,101 @@ class TelecomStore:
             }
             for r in rows
         ]
+
+
+ORDER_FIELDS = ("service_id", "old_mbps", "new_mbps")
+
+
+def order_key(case_id: str, site: str, proposal_id: str) -> str:
+    return f"{case_id}:{site}:{proposal_id}"
+
+
+def _receipt(row: sqlite3.Row) -> dict:
+    contents = json.loads(row["contents_json"])
+    return {
+        "receipt_id": row["receipt_id"],
+        "order_key": row["order_key"],
+        "case_id": row["case_id"],
+        "site": row["site"],
+        "proposal_id": row["proposal_id"],
+        **contents,
+        "status": "submitted",
+        "created_at": row["created_at"],
+    }
+
+
+def submit_order(
+    store: "TelecomStore",
+    *,
+    case_id: str,
+    site: str,
+    proposal_id: str,
+    contents: dict,
+    activity_id: str | None,
+    activity_attempt: int | None,
+) -> dict:
+    """Create or replay one order in a single transaction.
+
+    Returns {"http_status", "outcome", "receipt"}. Outcomes: created, replayed,
+    committed_response_lost (order committed, retryable error returned once) and conflict.
+    """
+    key = order_key(case_id, site, proposal_id)
+    contents = {k: contents[k] for k in ORDER_FIELDS}
+    with store.transaction() as conn:
+        attempt_number = 1 + conn.execute(
+            "SELECT COUNT(*) AS n FROM order_attempts WHERE order_key = ?", (key,)
+        ).fetchone()["n"]
+        existing = conn.execute("SELECT * FROM orders WHERE order_key = ?", (key,)).fetchone()
+        if existing is not None:
+            if json.loads(existing["contents_json"]) == contents:
+                status, outcome, receipt = 200, "replayed", _receipt(existing)
+            else:
+                status, outcome, receipt = 409, "conflict", None
+        else:
+            receipt_id = f"ORD-{secrets.token_hex(4).upper()}"
+            now = utc_now()
+            conn.execute(
+                "INSERT INTO orders (receipt_id, order_key, case_id, site, proposal_id, contents_json, created_at) "
+                "VALUES (?, ?, ?, ?, ?, ?, ?)",
+                (receipt_id, key, case_id, site, proposal_id, json.dumps(contents, sort_keys=True), now),
+            )
+            receipt = _receipt(conn.execute("SELECT * FROM orders WHERE order_key = ?", (key,)).fetchone())
+            status, outcome = 201, "created"
+            faults = store.get_faults(case_id, conn)
+            if faults.get("lost_order_response"):
+                fired = conn.execute(
+                    "SELECT 1 FROM order_fault_state WHERE case_id = ? AND site = ?", (case_id, site)
+                ).fetchone()
+                if fired is None:
+                    conn.execute(
+                        "INSERT INTO order_fault_state (case_id, site, lost_response_fired_at) VALUES (?, ?, ?)",
+                        (case_id, site, now),
+                    )
+                    status, outcome = 503, "committed_response_lost"
+        conn.execute(
+            "INSERT INTO order_attempts (case_id, site, order_key, attempt_number, activity_id, activity_attempt, "
+            "http_status, outcome, receipt_id, observed_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)",
+            (
+                case_id, site, key, attempt_number, activity_id, activity_attempt,
+                status, outcome, receipt["receipt_id"] if receipt else None, utc_now(),
+            ),
+        )
+    return {"http_status": status, "outcome": outcome, "receipt": receipt, "order_key": key, "attempt_number": attempt_number}
+
+
+def list_orders(store: "TelecomStore", case_id: str) -> dict:
+    conn = store._connect()
+    try:
+        orders = [_receipt(r) for r in conn.execute("SELECT * FROM orders WHERE case_id = ? ORDER BY created_at, receipt_id", (case_id,))]
+        attempts = [dict(r) for r in conn.execute("SELECT * FROM order_attempts WHERE case_id = ? ORDER BY id", (case_id,))]
+    finally:
+        conn.close()
+    counts: dict[str, int] = {}
+    for o in orders:
+        counts[o["site"]] = counts.get(o["site"], 0) + 1
+    for a in attempts:
+        a.pop("id", None)
+    return {"case_id": case_id, "orders": orders, "order_counts": counts, "attempts": attempts}
 
 
 def fault_applies(faults: dict, site: str, lookup: str) -> bool:

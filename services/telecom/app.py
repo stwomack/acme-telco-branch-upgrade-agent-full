@@ -7,7 +7,7 @@ import os
 from fastapi import Body, FastAPI, Header
 from fastapi.responses import JSONResponse
 
-from services.telecom.store import TelecomStore, fault_applies
+from services.telecom.store import ORDER_FIELDS, TelecomStore, fault_applies, list_orders, submit_order
 from shared.constants import (
     ERROR_LOOKUP_FAULT,
     ERROR_MISSING_CASE_ID,
@@ -83,6 +83,48 @@ def create_app(store: TelecomStore, *, enable_test_switches: bool | None = None)
     def inventory_attempts(case_id: str) -> dict:
         attempts = store.list_attempts(case_id)
         return {"case_id": case_id, "count": len(attempts), "attempts": attempts}
+
+    @app.post("/orders")
+    def post_order(
+        body: dict = Body(...),
+        x_activity_id: str | None = Header(default=None),
+        x_activity_attempt: str | None = Header(default=None),
+    ):
+        missing = [k for k in ("case_id", "site", "proposal_id", *ORDER_FIELDS) if body.get(k) in (None, "")]
+        if missing:
+            return JSONResponse({"error": "invalid_order", "missing": missing}, status_code=422)
+        site = find_site(body["site"])
+        if site is None:
+            return JSONResponse({"error": ERROR_UNKNOWN_SITE, "site": body["site"]}, status_code=404)
+        if body["service_id"] != site.service_id:
+            return JSONResponse({"error": "invalid_order", "detail": "service_id does not match the site"}, status_code=422)
+        try:
+            old_mbps, new_mbps = int(body["old_mbps"]), int(body["new_mbps"])
+        except (TypeError, ValueError):
+            return JSONResponse({"error": "invalid_order", "detail": "speeds must be integers"}, status_code=422)
+        try:
+            attempt = int(x_activity_attempt) if x_activity_attempt else None
+        except ValueError:
+            attempt = None
+        result = submit_order(
+            store,
+            case_id=str(body["case_id"]),
+            site=site.site_id,
+            proposal_id=str(body["proposal_id"]),
+            contents={"service_id": site.service_id, "old_mbps": old_mbps, "new_mbps": new_mbps},
+            activity_id=x_activity_id,
+            activity_attempt=attempt,
+        )
+        meta = {"order_key": result["order_key"], "attempt_number": result["attempt_number"], "outcome": result["outcome"]}
+        if result["outcome"] == "conflict":
+            return JSONResponse({"error": "order_conflict", **meta}, status_code=409)
+        if result["outcome"] == "committed_response_lost":
+            return JSONResponse({"error": "lost_order_response", **meta}, status_code=503, headers={"Retry-After": "0"})
+        return JSONResponse({**meta, "receipt": result["receipt"]}, status_code=result["http_status"])
+
+    @app.get("/cases/{case_id}/orders")
+    def case_orders(case_id: str) -> dict:
+        return list_orders(store, case_id)
 
     @app.get("/inventory/sites/{site_id}/{lookup_path}")
     def lookup(

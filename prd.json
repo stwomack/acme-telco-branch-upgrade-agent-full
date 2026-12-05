@@ -98,8 +98,8 @@
       "verification": [
         ".venv/bin/pytest tests/telecom/test_orders.py -q"
       ],
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "POST /orders {case_id, site, proposal_id, service_id, old_mbps, new_mbps} with X-Activity-Id/X-Activity-Attempt headers; GET /cases/{id}/orders returns orders, order_counts per site and attempts. order_key = case:site:proposal, UNIQUE on order_key and on (case_id, site, proposal_id). Responses: 201 created, 200 replayed (same receipt), 409 order_conflict, 503 lost_order_response (order committed first, once per case+site, Retry-After 0), 404 unknown_site and 422 invalid_order are permanent. Order insert, order_fault_state and order_attempts row share one BEGIN IMMEDIATE transaction."
     },
     {
       "id": "S04",

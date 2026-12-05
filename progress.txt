@@ -31,3 +31,17 @@ Commands: .venv/bin/pytest tests/telecom/test_inventory.py -q 21 passed (include
   persistence across store reopen, and 10 concurrent requests keeping counter and log consistent). tests/unit still 8 passed.
 Gotchas: S06 must map 404 record_unavailable/value_missing to a missing value for the decision engine and unknown_site to a
   non-retryable ApplicationError; only 503 is retryable.
+
+## 2026-12-05 S03 Telecom API: order endpoint with idempotent submission and lost-response injection: PASS
+Changed: services/telecom/store.py (orders, order_fault_state, order_attempts tables; submit_order, list_orders),
+  services/telecom/app.py (POST /orders, GET /cases/{case_id}/orders), tests/telecom/test_orders.py (17 tests).
+Design: order_key = "<case_id>:<site>:<proposal_id>", UNIQUE in SQLite (also UNIQUE (case_id, site, proposal_id)).
+  One BEGIN IMMEDIATE transaction reads any existing order, inserts the new order, checks and marks order_fault_state,
+  and writes the order_attempts row. Identical repeat: 200 replayed with the original receipt. Different contents: 409.
+  lost_order_response (per case, off by default, set via PUT /cases/{id}/faults) fires once per case and site: the order
+  is committed and the response is 503 with Retry-After 0; the next submission replays the receipt. The service validates
+  service_id against the fixture (422 on mismatch) and never changes the subscribed speed.
+Commands: .venv/bin/pytest tests/telecom/test_orders.py -q 17 passed (includes a forced exception after the order insert
+  that leaves zero orders, zero fault state and zero attempts, 8 concurrent identical submissions creating one order, and
+  a real subprocess). tests/unit + tests/telecom 46 passed.
+Gotchas: S06 submit Activity must treat 503 as retryable, and 404/409/422 as non-retryable ApplicationError.
