@@ -1,0 +1,677 @@
+{
+  "reference": {
+    "repository": "https://github.com/temporal-sa/canonical-ai-demo",
+    "commit": "5c81ec37c96767a885901d7a08bc3467b485fadb",
+    "rendered": true,
+    "how": "served statically from the pinned clone with its backend API stubbed; its own renderers drew the conversation"
+  },
+  "viewports": {
+    "desktop": {
+      "width": 1440,
+      "height": 960
+    },
+    "narrow": {
+      "width": 390,
+      "height": 844
+    }
+  },
+  "style_rows": [
+    {
+      "reference": "body",
+      "presenter": "body",
+      "property": "background-color",
+      "reference_value": "rgb(12, 12, 16)",
+      "presenter_value": "rgb(12, 12, 16)",
+      "match": true
+    },
+    {
+      "reference": "body",
+      "presenter": "body",
+      "property": "color",
+      "reference_value": "rgb(243, 242, 246)",
+      "presenter_value": "rgb(243, 242, 246)",
+      "match": true
+    },
+    {
+      "reference": "body",
+      "presenter": "body",
+      "property": "font-family",
+      "reference_value": "Inter, ui-sans-serif, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif",
+      "presenter_value": "Inter, ui-sans-serif, -apple-system, \"system-ui\", \"Segoe UI\", sans-serif",
+      "match": true
+    },
+    {
+      "reference": "body",
+      "presenter": "body",
+      "property": "font-size",
+      "reference_value": "16px",
+      "presenter_value": "16px",
+      "match": true
+    },
+    {
+      "reference": "main",
+      "presenter": "main",
+      "property": "padding-top",
+      "reference_value": "64px",
+      "presenter_value": "64px",
+      "match": true
+    },
+    {
+      "reference": "main",
+      "presenter": "main",
+      "property": "padding-left",
+      "reference_value": "24px",
+      "presenter_value": "24px",
+      "match": true
+    },
+    {
+      "reference": "main",
+      "presenter": "main",
+      "property": "padding-right",
+      "reference_value": "24px",
+      "presenter_value": "24px",
+      "match": true
+    },
+    {
+      "reference": "#chat",
+      "presenter": "#chat",
+      "property": "max-width",
+      "reference_value": "760px",
+      "presenter_value": "760px",
+      "match": true
+    },
+    {
+      "reference": "#chat",
+      "presenter": "#chat",
+      "property": "display",
+      "reference_value": "flex",
+      "presenter_value": "flex",
+      "match": true
+    },
+    {
+      "reference": "#chat",
+      "presenter": "#chat",
+      "property": "row-gap",
+      "reference_value": "14px",
+      "presenter_value": "14px",
+      "match": true
+    },
+    {
+      "reference": "#composer",
+      "presenter": "#composer",
+      "property": "max-width",
+      "reference_value": "760px",
+      "presenter_value": "760px",
+      "match": true
+    },
+    {
+      "reference": "#composer",
+      "presenter": "#composer",
+      "property": "border-radius",
+      "reference_value": "18px",
+      "presenter_value": "18px",
+      "match": true
+    },
+    {
+      "reference": "#composer",
+      "presenter": "#composer",
+      "property": "background-color",
+      "reference_value": "rgba(22, 22, 29, 0.88)",
+      "presenter_value": "rgba(22, 22, 29, 0.88)",
+      "match": true
+    },
+    {
+      "reference": "#composer",
+      "presenter": "#composer",
+      "property": "border-top-color",
+      "reference_value": "rgba(255, 255, 255, 0.09)",
+      "presenter_value": "rgba(255, 255, 255, 0.09)",
+      "match": true
+    },
+    {
+      "reference": "#composer",
+      "presenter": "#composer",
+      "property": "border-top-width",
+      "reference_value": "1px",
+      "presenter_value": "1px",
+      "match": true
+    },
+    {
+      "reference": "#composer",
+      "presenter": "#composer",
+      "property": "padding-left",
+      "reference_value": "20px",
+      "presenter_value": "20px",
+      "match": true
+    },
+    {
+      "reference": "#composer",
+      "presenter": "#composer",
+      "property": "backdrop-filter",
+      "reference_value": "blur(20px)",
+      "presenter_value": "blur(20px)",
+      "match": true
+    },
+    {
+      "reference": "#composer",
+      "presenter": "#composer",
+      "property": "box-shadow",
+      "reference_value": "rgba(0, 0, 0, 0.28) 0px 18px 50px 0px",
+      "presenter_value": "rgba(0, 0, 0, 0.28) 0px 18px 50px 0px",
+      "match": true
+    },
+    {
+      "reference": "#input",
+      "presenter": "#input",
+      "property": "font-size",
+      "reference_value": "16px",
+      "presenter_value": "16px",
+      "match": true
+    },
+    {
+      "reference": "#input",
+      "presenter": "#input",
+      "property": "color",
+      "reference_value": "rgb(243, 242, 246)",
+      "presenter_value": "rgb(243, 242, 246)",
+      "match": true
+    },
+    {
+      "reference": "#input",
+      "presenter": "#input",
+      "property": "background-color",
+      "reference_value": "rgba(0, 0, 0, 0)",
+      "presenter_value": "rgba(0, 0, 0, 0)",
+      "match": true
+    },
+    {
+      "reference": "#send",
+      "presenter": "#send",
+      "property": "background-color",
+      "reference_value": "rgba(0, 0, 0, 0)",
+      "presenter_value": "rgba(0, 0, 0, 0)",
+      "match": true
+    },
+    {
+      "reference": "#send",
+      "presenter": "#send",
+      "property": "border-radius",
+      "reference_value": "13px",
+      "presenter_value": "13px",
+      "match": true
+    },
+    {
+      "reference": "#send",
+      "presenter": "#send",
+      "property": "width",
+      "reference_value": "44px",
+      "presenter_value": "44px",
+      "match": true
+    },
+    {
+      "reference": "#send",
+      "presenter": "#send",
+      "property": "height",
+      "reference_value": "44px",
+      "presenter_value": "44px",
+      "match": true
+    },
+    {
+      "reference": "#itinerary-rail",
+      "presenter": "#summary-rail",
+      "property": "width",
+      "reference_value": "300px",
+      "presenter_value": "300px",
+      "match": true
+    },
+    {
+      "reference": "#itinerary-rail",
+      "presenter": "#summary-rail",
+      "property": "background-color",
+      "reference_value": "rgba(15, 15, 20, 0.72)",
+      "presenter_value": "rgba(15, 15, 20, 0.72)",
+      "match": true
+    },
+    {
+      "reference": "#itinerary-rail",
+      "presenter": "#summary-rail",
+      "property": "border-right-color",
+      "reference_value": "rgba(255, 255, 255, 0.09)",
+      "presenter_value": "rgba(255, 255, 255, 0.09)",
+      "match": true
+    },
+    {
+      "reference": "#itinerary-rail",
+      "presenter": "#summary-rail",
+      "property": "border-right-width",
+      "reference_value": "1px",
+      "presenter_value": "1px",
+      "match": true
+    },
+    {
+      "reference": "#itinerary-rail",
+      "presenter": "#summary-rail",
+      "property": "position",
+      "reference_value": "relative",
+      "presenter_value": "relative",
+      "match": true
+    },
+    {
+      "reference": "#itinerary-rail",
+      "presenter": "#summary-rail",
+      "property": "left",
+      "reference_value": "0px",
+      "presenter_value": "0px",
+      "match": true
+    },
+    {
+      "reference": "#controls-toggle",
+      "presenter": "#controls-toggle",
+      "property": "border-radius",
+      "reference_value": "999px",
+      "presenter_value": "999px",
+      "match": true
+    },
+    {
+      "reference": "#controls-toggle",
+      "presenter": "#controls-toggle",
+      "property": "background-color",
+      "reference_value": "rgba(22, 22, 29, 0.82)",
+      "presenter_value": "rgba(22, 22, 29, 0.82)",
+      "match": true
+    },
+    {
+      "reference": "#controls-toggle",
+      "presenter": "#controls-toggle",
+      "property": "border-top-color",
+      "reference_value": "rgba(255, 255, 255, 0.09)",
+      "presenter_value": "rgba(255, 255, 255, 0.09)",
+      "match": true
+    },
+    {
+      "reference": "#controls-toggle",
+      "presenter": "#controls-toggle",
+      "property": "height",
+      "reference_value": "40px",
+      "presenter_value": "40px",
+      "match": true
+    },
+    {
+      "reference": "#controls-toggle",
+      "presenter": "#controls-toggle",
+      "property": "font-size",
+      "reference_value": "12px",
+      "presenter_value": "12px",
+      "match": true
+    },
+    {
+      "reference": "#new-session-top",
+      "presenter": "#new-case-top",
+      "property": "border-radius",
+      "reference_value": "999px",
+      "presenter_value": "999px",
+      "match": true
+    },
+    {
+      "reference": "#new-session-top",
+      "presenter": "#new-case-top",
+      "property": "background-color",
+      "reference_value": "rgba(22, 22, 29, 0.82)",
+      "presenter_value": "rgba(22, 22, 29, 0.82)",
+      "match": true
+    },
+    {
+      "reference": "#new-session-top",
+      "presenter": "#new-case-top",
+      "property": "border-top-color",
+      "reference_value": "rgba(255, 255, 255, 0.09)",
+      "presenter_value": "rgba(255, 255, 255, 0.09)",
+      "match": true
+    },
+    {
+      "reference": "#new-session-top",
+      "presenter": "#new-case-top",
+      "property": "height",
+      "reference_value": "40px",
+      "presenter_value": "40px",
+      "match": true
+    },
+    {
+      "reference": "#new-session-top",
+      "presenter": "#new-case-top",
+      "property": "font-size",
+      "reference_value": "12px",
+      "presenter_value": "12px",
+      "match": true
+    },
+    {
+      "reference": "#hero h1",
+      "presenter": "#hero h1",
+      "property": "font-size",
+      "reference_value": "44px",
+      "presenter_value": "44px",
+      "match": true
+    },
+    {
+      "reference": "#hero h1",
+      "presenter": "#hero h1",
+      "property": "font-weight",
+      "reference_value": "450",
+      "presenter_value": "450",
+      "match": true
+    },
+    {
+      "reference": "#hero h1",
+      "presenter": "#hero h1",
+      "property": "letter-spacing",
+      "reference_value": "-1.98px",
+      "presenter_value": "-1.98px",
+      "match": true
+    },
+    {
+      "reference": "#hero h1",
+      "presenter": "#hero h1",
+      "property": "color",
+      "reference_value": "rgb(243, 242, 246)",
+      "presenter_value": "rgb(243, 242, 246)",
+      "match": true
+    },
+    {
+      "reference": ".msg.user",
+      "presenter": ".msg.user",
+      "property": "background-color",
+      "reference_value": "rgba(0, 0, 0, 0)",
+      "presenter_value": "rgba(0, 0, 0, 0)",
+      "match": true
+    },
+    {
+      "reference": ".msg.user",
+      "presenter": ".msg.user",
+      "property": "border-top-left-radius",
+      "reference_value": "20px",
+      "presenter_value": "20px",
+      "match": true
+    },
+    {
+      "reference": ".msg.user",
+      "presenter": ".msg.user",
+      "property": "border-bottom-right-radius",
+      "reference_value": "6px",
+      "presenter_value": "6px",
+      "match": true
+    },
+    {
+      "reference": ".msg.user",
+      "presenter": ".msg.user",
+      "property": "color",
+      "reference_value": "rgb(235, 230, 251)",
+      "presenter_value": "rgb(235, 230, 251)",
+      "match": true
+    },
+    {
+      "reference": ".msg.user",
+      "presenter": ".msg.user",
+      "property": "font-size",
+      "reference_value": "16px",
+      "presenter_value": "16px",
+      "match": true
+    },
+    {
+      "reference": ".msg.user",
+      "presenter": ".msg.user",
+      "property": "align-self",
+      "reference_value": "flow-end",
+      "presenter_value": "flow-end",
+      "match": true
+    },
+    {
+      "reference": ".msg.user",
+      "presenter": ".msg.user",
+      "property": "max-width",
+      "reference_value": "80%",
+      "presenter_value": "80%",
+      "match": true
+    },
+    {
+      "reference": ".msg.user",
+      "presenter": ".msg.user",
+      "property": "padding-left",
+      "reference_value": "18px",
+      "presenter_value": "18px",
+      "match": true
+    },
+    {
+      "reference": ".msg.assistant",
+      "presenter": ".msg.assistant",
+      "property": "background-color",
+      "reference_value": "rgba(0, 0, 0, 0)",
+      "presenter_value": "rgba(0, 0, 0, 0)",
+      "match": true
+    },
+    {
+      "reference": ".msg.assistant",
+      "presenter": ".msg.assistant",
+      "property": "border-top-right-radius",
+      "reference_value": "20px",
+      "presenter_value": "20px",
+      "match": true
+    },
+    {
+      "reference": ".msg.assistant",
+      "presenter": ".msg.assistant",
+      "property": "color",
+      "reference_value": "rgb(197, 194, 205)",
+      "presenter_value": "rgb(197, 194, 205)",
+      "match": true
+    },
+    {
+      "reference": ".msg.assistant",
+      "presenter": ".msg.assistant",
+      "property": "font-size",
+      "reference_value": "16px",
+      "presenter_value": "16px",
+      "match": true
+    },
+    {
+      "reference": ".msg.assistant",
+      "presenter": ".msg.assistant",
+      "property": "align-self",
+      "reference_value": "flow-start",
+      "presenter_value": "flow-start",
+      "match": true
+    },
+    {
+      "reference": ".msg.assistant",
+      "presenter": ".msg.assistant",
+      "property": "padding-left",
+      "reference_value": "18px",
+      "presenter_value": "18px",
+      "match": true
+    },
+    {
+      "reference": ".progress-card",
+      "presenter": ".progress-card",
+      "property": "background-color",
+      "reference_value": "rgba(0, 0, 0, 0)",
+      "presenter_value": "rgba(0, 0, 0, 0)",
+      "match": true
+    },
+    {
+      "reference": ".progress-card",
+      "presenter": ".progress-card",
+      "property": "border-left-color",
+      "reference_value": "rgb(167, 139, 250)",
+      "presenter_value": "rgb(167, 139, 250)",
+      "match": true
+    },
+    {
+      "reference": ".progress-card",
+      "presenter": ".progress-card",
+      "property": "border-left-width",
+      "reference_value": "3px",
+      "presenter_value": "3px",
+      "match": true
+    },
+    {
+      "reference": ".progress-card",
+      "presenter": ".progress-card",
+      "property": "border-top-right-radius",
+      "reference_value": "18px",
+      "presenter_value": "18px",
+      "match": true
+    },
+    {
+      "reference": ".progress-card",
+      "presenter": ".progress-card",
+      "property": "padding-left",
+      "reference_value": "19px",
+      "presenter_value": "19px",
+      "match": true
+    },
+    {
+      "reference": ".approval-card",
+      "presenter": ".approval-card",
+      "property": "background-color",
+      "reference_value": "rgba(0, 0, 0, 0)",
+      "presenter_value": "rgba(0, 0, 0, 0)",
+      "match": true
+    },
+    {
+      "reference": ".approval-card",
+      "presenter": ".approval-card",
+      "property": "border-left-color",
+      "reference_value": "rgb(167, 139, 250)",
+      "presenter_value": "rgb(167, 139, 250)",
+      "match": true
+    },
+    {
+      "reference": ".approval-card",
+      "presenter": ".approval-card",
+      "property": "border-left-width",
+      "reference_value": "3px",
+      "presenter_value": "3px",
+      "match": true
+    },
+    {
+      "reference": ".approval-card",
+      "presenter": ".approval-card",
+      "property": "border-top-right-radius",
+      "reference_value": "18px",
+      "presenter_value": "18px",
+      "match": true
+    },
+    {
+      "reference": ".approval-card",
+      "presenter": ".approval-card",
+      "property": "padding-left",
+      "reference_value": "19px",
+      "presenter_value": "19px",
+      "match": true
+    },
+    {
+      "reference": ".approval-card .pill.approve",
+      "presenter": ".approval-card .pill.approve",
+      "property": "border-radius",
+      "reference_value": "12px",
+      "presenter_value": "12px",
+      "match": true
+    },
+    {
+      "reference": ".approval-card .pill.approve",
+      "presenter": ".approval-card .pill.approve",
+      "property": "font-size",
+      "reference_value": "13px",
+      "presenter_value": "13px",
+      "match": true
+    },
+    {
+      "reference": "#controls-panel",
+      "presenter": "#controls-panel",
+      "property": "width",
+      "reference_value": "430px",
+      "presenter_value": "430px",
+      "match": true
+    },
+    {
+      "reference": "#controls-panel",
+      "presenter": "#controls-panel",
+      "property": "background-color",
+      "reference_value": "rgba(15, 15, 20, 0.97)",
+      "presenter_value": "rgba(15, 15, 20, 0.97)",
+      "match": true
+    },
+    {
+      "reference": "#controls-panel",
+      "presenter": "#controls-panel",
+      "property": "position",
+      "reference_value": "fixed",
+      "presenter_value": "fixed",
+      "match": true
+    },
+    {
+      "reference": "#controls-panel",
+      "presenter": "#controls-panel",
+      "property": "right",
+      "reference_value": "0px",
+      "presenter_value": "0px",
+      "match": true
+    },
+    {
+      "reference": "#controls-panel",
+      "presenter": "#controls-panel",
+      "property": "border-left-color",
+      "reference_value": "rgba(255, 255, 255, 0.09)",
+      "presenter_value": "rgba(255, 255, 255, 0.09)",
+      "match": true
+    }
+  ],
+  "mismatches": [],
+  "desktop_layout": {
+    "chat_width_px": [
+      760,
+      760
+    ],
+    "chat_centre_x_px": [
+      870.0,
+      870.0
+    ],
+    "rail_x_px": [
+      0,
+      0
+    ],
+    "composer_width_px": [
+      760,
+      760
+    ]
+  },
+  "narrow_presenter": {
+    "opening_overflow_px": 0,
+    "approval_overflow_px": 0,
+    "approval_overflowing_elements": [],
+    "table_cells_wrapped": [],
+    "tool_names_wrapped": [],
+    "drawer_overflow_px": 0,
+    "receipt_overflow_px": 0,
+    "receipt_overflowing_elements": []
+  },
+  "screenshots": [
+    "reference-desktop-opening.png",
+    "reference-desktop-conversation.png",
+    "reference-desktop-drawer.png",
+    "reference-narrow-opening.png",
+    "reference-narrow-conversation.png",
+    "reference-narrow-drawer.png",
+    "presenter-desktop-opening.png",
+    "presenter-narrow-opening.png",
+    "presenter-desktop-retry-log.png",
+    "presenter-desktop-retry-log-complete.png",
+    "presenter-desktop-approval.png",
+    "presenter-narrow-evidence.png",
+    "presenter-narrow-retry-log.png",
+    "presenter-narrow-approval.png",
+    "presenter-narrow-drawer.png",
+    "presenter-narrow-receipt.png",
+    "presenter-desktop-receipt.png",
+    "presenter-desktop-drawer.png"
+  ]
+}

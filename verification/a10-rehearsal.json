@@ -1,0 +1,74 @@
+{
+  "test": "test_a10_five_minute_rehearsal",
+  "recorded_at": "2026-12-05T20:56:00+00:00",
+  "mode": "rehearsal",
+  "setup": "./scripts/setup.sh (already run; not timed)",
+  "startup_commands": [
+    "./scripts/start.sh --rehearsal",
+    "./scripts/worker-crash.sh",
+    "./scripts/worker-start.sh",
+    "./scripts/stop.sh",
+    "./scripts/start.sh --rehearsal"
+  ],
+  "data_directory_empty_at_start": true,
+  "app_url": "http://127.0.0.1:57503",
+  "temporal_web_ui": "http://localhost:8233/namespaces/default/workflows",
+  "ports_note": "the test uses free ports and its own data directory; a presenter run uses 8800 to 8802 and data/demo",
+  "timings_s": {
+    "cold_start_s": 2.26,
+    "02-send_to_awaiting_approval_s": 30.2,
+    "worker_crash_s": 0.15,
+    "worker_start_s": 1.11,
+    "02-restart_to_completed_s": 2.4,
+    "presenter_path_s": 37.58,
+    "after_setup_total_s": 39.84,
+    "stop_s": 0.92,
+    "warm_start_s": 2.27,
+    "03-send_to_awaiting_approval_s": 30.29,
+    "03-approve_to_completed_s": 0.79
+  },
+  "first_case": {
+    "case_id": "test-a10-36b04af2-773c4a79491b",
+    "workflow_id": "test-a10-36b04af2-773c4a79491b",
+    "run_id": "01a247fc-e892-759d-89b9-602d5f5d16c0",
+    "temporal_ui_url": "http://localhost:8233/namespaces/default/workflows/test-a10-36b04af2-773c4a79491b/01a247fc-e892-759d-89b9-602d5f5d16c0",
+    "case_url": "http://127.0.0.1:57503/cases/test-a10-36b04af2-773c4a79491b",
+    "receipt_id": "ORD-97D74CF1",
+    "order_key": "test-a10-36b04af2-773c4a79491b:st-louis:prop-7b92b7dbb756",
+    "service_id": "SVC-STL-40917",
+    "speed_change_mbps": [
+      50,
+      1000
+    ],
+    "order_submissions": 1,
+    "status": "completed"
+  },
+  "second_case": {
+    "case_id": "test-a10-36b04af2-66d688614669",
+    "workflow_id": "test-a10-36b04af2-66d688614669",
+    "run_id": "01a247fd-84cb-7efb-826e-31deb9d6d544",
+    "temporal_ui_url": "http://localhost:8233/namespaces/default/workflows/test-a10-36b04af2-66d688614669/01a247fd-84cb-7efb-826e-31deb9d6d544",
+    "case_url": "http://127.0.0.1:57503/cases/test-a10-36b04af2-66d688614669",
+    "receipt_id": "ORD-F3EA94E6",
+    "order_key": "test-a10-36b04af2-66d688614669:st-louis:prop-5352aa28f8bd",
+    "service_id": "SVC-STL-40917",
+    "speed_change_mbps": [
+      50,
+      1000
+    ],
+    "order_submissions": 1,
+    "status": "completed"
+  },
+  "rough_edges": [],
+  "console_errors_while_web_stopped": 7,
+  "screenshots": [
+    "01-opening.png",
+    "02-approved-offline-after-refresh.png",
+    "02-awaiting-approval.png",
+    "02-completed-receipt.png",
+    "02-worker-offline-drawer.png",
+    "03-awaiting-approval.png",
+    "03-completed-receipt.png",
+    "04-narrow-completed.png"
+  ]
+}

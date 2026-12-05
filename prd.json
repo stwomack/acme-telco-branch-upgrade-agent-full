@@ -520,8 +520,8 @@
         "test -s VERIFICATION-REPORT.md",
         "./scripts/check-style.sh"
       ],
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "VERIFICATION-REPORT.md written from recorded results: summary, exercised and untested platforms and models, installed versions, prerequisites, first-run downloads (60 packages, .venv 342 MB, Chromium 1255 plus headless shell and ffmpeg about 586 MB), measured warm starts (rehearsal 2.32 s, live 3.22 s on default ports; A10 cold 2.26 s, warm 2.27 s), commands executed, status and evidence for A1 to A15 (all pass), A9 details with model ID, Workflow and Run IDs, Activities, tool results and orders, sample case and receipt, A13 screenshot index and the rehearsal versus live statement. Evidence copied to verification/ (A13 captures, three A10 captures, a09-live.json, a10-rehearsal.json, a13-comparison.json; key not present). Also: ctl.py restores default SIGPIPE so status.sh piped to head exits quietly. Verification: test -s VERIFICATION-REPORT.md ok; check-style clean, 101 files."
     }
   ]
 }

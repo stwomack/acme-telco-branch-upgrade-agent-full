@@ -1,0 +1,248 @@
+{
+  "cases": [
+    {
+      "label": "main request",
+      "request_text": "My customer wants 1 Gbps at their St. Louis and Tulsa branches. Which sites can we upgrade using their existing equipment? Prepare the eligible orders for my review.",
+      "model": "gpt-6-luna",
+      "mode_label": "Live OpenAI",
+      "workflow_id": "test-live-7fe4acf0-1175787dbbff",
+      "run_id": "01a24801-8572-7d8c-bfdc-5c07b0d0a5e1",
+      "temporal_status": "COMPLETED",
+      "activity_counts": {
+        "publish_case_state": 14,
+        "register_case": 1,
+        "invoke_model_activity": 2,
+        "get_current_service_speed": 2,
+        "get_circuit_capacity": 2,
+        "get_router_capacity": 2,
+        "submit_order": 1
+      },
+      "interpretation": {
+        "clarification_question": null,
+        "requested_speed": 1.0,
+        "requested_unit": "Gbps",
+        "sites": [
+          "St. Louis",
+          "Tulsa"
+        ],
+        "summary": "St. Louis: current service is 50 Mbps (service ID SVC-STL-40917); circuit capacity is 1000 Mbps and router capacity is 2000 Mbps. Both listed equipment limits support the requested 1 Gbps, so St. Louis appears eligible using existing equipment. Tulsa: current service is 50 Mbps (service ID SVC-TUL-52803); circuit capacity is 1000 Mbps, but router capacity is 100 Mbps. The router does not support 1 Gbps, so Tulsa is not eligible using existing equipment. I cannot submit or prepare orders; St. Louis can be reviewed for an upgrade."
+      },
+      "tool_calls": [
+        {
+          "arguments": "{\"site\": \"St. Louis\"}",
+          "outcome": "ok",
+          "tool": "get_current_service_speed"
+        },
+        {
+          "arguments": "{\"site\": \"St. Louis\"}",
+          "outcome": "ok",
+          "tool": "get_circuit_capacity"
+        },
+        {
+          "arguments": "{\"site\": \"St. Louis\"}",
+          "outcome": "ok",
+          "tool": "get_router_capacity"
+        },
+        {
+          "arguments": "{\"site\": \"Tulsa\"}",
+          "outcome": "ok",
+          "tool": "get_current_service_speed"
+        },
+        {
+          "arguments": "{\"site\": \"Tulsa\"}",
+          "outcome": "ok",
+          "tool": "get_circuit_capacity"
+        },
+        {
+          "arguments": "{\"site\": \"Tulsa\"}",
+          "outcome": "ok",
+          "tool": "get_router_capacity"
+        }
+      ],
+      "tool_results": [
+        {
+          "tool": "get_current_service_speed",
+          "site": "st-louis",
+          "lookup": "current_service_speed",
+          "status": "ok",
+          "value": 50,
+          "unit": "Mbps"
+        },
+        {
+          "tool": "get_circuit_capacity",
+          "site": "st-louis",
+          "lookup": "circuit_capacity",
+          "status": "ok",
+          "value": 1000,
+          "unit": "Mbps"
+        },
+        {
+          "tool": "get_router_capacity",
+          "site": "st-louis",
+          "lookup": "router_capacity",
+          "status": "ok",
+          "value": 2000,
+          "unit": "Mbps"
+        },
+        {
+          "tool": "get_current_service_speed",
+          "site": "tulsa",
+          "lookup": "current_service_speed",
+          "status": "ok",
+          "value": 50,
+          "unit": "Mbps"
+        },
+        {
+          "tool": "get_router_capacity",
+          "site": "tulsa",
+          "lookup": "router_capacity",
+          "status": "ok",
+          "value": 100,
+          "unit": "Mbps"
+        },
+        {
+          "tool": "get_circuit_capacity",
+          "site": "tulsa",
+          "lookup": "circuit_capacity",
+          "status": "ok",
+          "value": 1000,
+          "unit": "Mbps"
+        }
+      ],
+      "decisions": [
+        {
+          "site": "st-louis",
+          "outcome": "eligible",
+          "limiting_component": null,
+          "limiting_mbps": null
+        },
+        {
+          "site": "tulsa",
+          "outcome": "blocked",
+          "limiting_component": "router",
+          "limiting_mbps": 100
+        }
+      ],
+      "model_calls": 2,
+      "final_status": "completed",
+      "orders": [
+        {
+          "receipt_id": "ORD-03EA8262",
+          "site": "st-louis",
+          "service_id": "SVC-STL-40917",
+          "old_mbps": 50,
+          "new_mbps": 1000
+        }
+      ],
+      "seconds_to_proposal": 5.2,
+      "history_json_bytes": 187110
+    },
+    {
+      "label": "Tulsa-only paraphrase",
+      "request_text": "Could you see whether just the Tulsa office can move up to 100 megabits on the gear it has today? If it fits, line up the order for me.",
+      "model": "gpt-6-luna",
+      "mode_label": "Live OpenAI",
+      "workflow_id": "test-live-7fe4acf0-7f53732d4db8",
+      "run_id": "01a24801-9dd5-76ed-9c37-f97d9c6ef5e1",
+      "temporal_status": "COMPLETED",
+      "activity_counts": {
+        "publish_case_state": 11,
+        "register_case": 1,
+        "invoke_model_activity": 2,
+        "get_current_service_speed": 1,
+        "get_circuit_capacity": 1,
+        "get_router_capacity": 1,
+        "submit_order": 1
+      },
+      "interpretation": {
+        "clarification_question": null,
+        "requested_speed": 100.0,
+        "requested_unit": "Mbps",
+        "sites": [
+          "Tulsa"
+        ],
+        "summary": "Tulsa\u2019s current service is 50 Mbps (service ID SVC-TUL-52803). The circuit capacity is 1000 Mbps, and the router capacity is 100 Mbps, so the requested 100 Mbps is within both equipment limits. I can\u2019t submit or line up an order; a representative must review the proposal."
+      },
+      "tool_calls": [
+        {
+          "arguments": "{\"site\": \"Tulsa\"}",
+          "outcome": "ok",
+          "tool": "get_current_service_speed"
+        },
+        {
+          "arguments": "{\"site\": \"Tulsa\"}",
+          "outcome": "ok",
+          "tool": "get_circuit_capacity"
+        },
+        {
+          "arguments": "{\"site\": \"Tulsa\"}",
+          "outcome": "ok",
+          "tool": "get_router_capacity"
+        }
+      ],
+      "tool_results": [
+        {
+          "tool": "get_current_service_speed",
+          "site": "tulsa",
+          "lookup": "current_service_speed",
+          "status": "ok",
+          "value": 50,
+          "unit": "Mbps"
+        },
+        {
+          "tool": "get_circuit_capacity",
+          "site": "tulsa",
+          "lookup": "circuit_capacity",
+          "status": "ok",
+          "value": 1000,
+          "unit": "Mbps"
+        },
+        {
+          "tool": "get_router_capacity",
+          "site": "tulsa",
+          "lookup": "router_capacity",
+          "status": "ok",
+          "value": 100,
+          "unit": "Mbps"
+        }
+      ],
+      "decisions": [
+        {
+          "site": "tulsa",
+          "outcome": "eligible",
+          "limiting_component": null,
+          "limiting_mbps": null
+        }
+      ],
+      "model_calls": 2,
+      "final_status": "completed",
+      "orders": [
+        {
+          "receipt_id": "ORD-C6A11F98",
+          "site": "tulsa",
+          "service_id": "SVC-TUL-52803",
+          "old_mbps": 50,
+          "new_mbps": 100
+        }
+      ],
+      "seconds_to_proposal": 3.1,
+      "history_json_bytes": 141017
+    }
+  ],
+  "test": "tests/live/test_a09_live.py",
+  "recorded_at": "2026-12-05T20:59:59+00:00",
+  "model": "gpt-6-luna",
+  "versions": {
+    "temporalio": "1.37.0",
+    "temporalio-openai-agents": "2.0.0",
+    "openai-agents": "0.24.0",
+    "openai": "3.65.0"
+  },
+  "model_activity": "invoke_model_activity",
+  "inventory_tool_activities": [
+    "get_circuit_capacity",
+    "get_current_service_speed",
+    "get_router_capacity"
+  ],
+  "key_checks": "not found in Workflow history, logs, SQLite files, web app responses or this record; web app process env has no key"
+}

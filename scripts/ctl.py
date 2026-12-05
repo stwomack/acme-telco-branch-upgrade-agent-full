@@ -559,6 +559,8 @@ def cmd_reset(s: Settings, yes: bool) -> int:
 
 
 def main(argv: list[str]) -> int:
+    # Behave like a normal CLI when piped into head or similar: exit quietly on a closed pipe.
+    signal.signal(signal.SIGPIPE, signal.SIG_DFL)
     parser = argparse.ArgumentParser(prog="ctl")
     sub = parser.add_subparsers(dest="cmd", required=True)
     p_start = sub.add_parser("start")

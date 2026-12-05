@@ -238,3 +238,11 @@ Gotchas: an early manual check of mine mis-quoted env vars and briefly ran the s
 - Gotcha 3: the A8 key-isolation test starts live mode with a fake key. It now points OPENAI_BASE_URL at a local stub that answers the model check.
 - The live model fans out all inventory lookups in one turn: 2 invoke_model_activity per case and one Activity per lookup.
 - Verification: ./scripts/start.sh --live ok (model available, ready, web app has no key); ./scripts/stop.sh ok; ./scripts/test.sh --live 221 passed (531.8 s). No file in test-results, data/demo or the tracked tree contains the key. check-style clean.
+
+## S18 Verification report (2026-12-05)
+- Temporal check: localhost:7233 Namespace default answered.
+- VERIFICATION-REPORT.md written from recorded results: test inventory by acceptance ID (collected with LIVE_TESTS=1: 221 tests), test-results records from A9, A10 and A13, and fresh timings on the default ports (warm start: rehearsal 2.32 s, live 3.22 s including the OpenAI model check).
+- Evidence the report cites is committed under verification/ because test-results/ is gitignored: 18 A13 captures, 3 A10 captures, and the A9, A10 and A13 JSON records. A scan confirmed the key is not in any of them.
+- Found while measuring: status.sh piped to head raised BrokenPipeError. ctl.py main now restores default SIGPIPE handling.
+- Verification: test -s VERIFICATION-REPORT.md ok; ./scripts/check-style.sh clean (101 files).
+- Next: step 8 of PROMPT.md, the final ./scripts/test.sh run and the report's Final run section.
