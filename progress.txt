@@ -184,3 +184,13 @@ Gotchas: an early manual check of mine mis-quoted env vars and briefly ran the s
 - Gotcha: Playwright's sync API owns an event loop in the test thread, so Temporal client calls run through asyncio.run in a one-thread executor.
 - No product code changed: the S07 projection and receipts, the S09 crash script and the S10 page already handled the offline path.
 - Verification: .venv/bin/pytest tests/recovery -q -k test_a02_ 1 passed (twice, about 45 s). A1 rerun after the fixture move: 1 passed.
+
+## S12 End-to-end business outcomes in rehearsal mode (2026-12-05)
+- Temporal check: localhost:7233 Namespace default answered.
+- Added tests/e2e (A3, A4, A5, A6, A7, A11, A12) on one session-scoped stack started by start.sh with test options enabled. tests/browser_support.py now exposes running_stack(tmp_path_factory, label, **env) and the browser and e2e fixtures share it.
+- tests/e2e/helpers.py reads the case view, the telecom API's orders and attempts, and Temporal history; Temporal calls run in a one-thread executor to stay clear of Playwright's loop.
+- A4 conflict delivery: worker-stop.sh, then four Signals straight to Temporal (approve, duplicate approve, conflicting reject, stale proposal), then worker-start.sh. The Workflow applied the first and recorded three ignored_decisions.
+- Gotcha: fault toggles live in the drawer, so a browser test must open Demo controls before changing them.
+- Open cases left awaiting approval are rejected at the end of each test so no test Workflow stays running.
+- No product code changed.
+- Verification: .venv/bin/pytest tests/e2e -q 13 passed (115.9 s). No leftover app processes afterwards.

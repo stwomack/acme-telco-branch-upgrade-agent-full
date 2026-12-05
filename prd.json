@@ -366,8 +366,8 @@
       "verification": [
         ".venv/bin/pytest tests/e2e -q"
       ],
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "tests/e2e runs one script-started rehearsal stack (APP_ENABLE_TEST_OPTIONS=1, TELECOM_ENABLE_TEST_SWITCHES=1) and drives the web app over HTTP and in Chromium. Every test reads persisted orders and submission attempts from the telecom API. A3: committed_response_lost then replayed with the same key, receipt and Activity ID, St. Louis 1 Tulsa 0; one 201 without injection. A4: browser double-click on Send and Approve, concurrent same-token starts and approvals over HTTP, and duplicate, conflicting and stale Signals sent straight to Temporal while the Worker is stopped (3 ignored, 1 order). A5: reject, Tulsa 1 Gbps blocked by router 100, St. Louis 2 Gbps blocked by circuit 1,000, no proposal. A6: Tulsa only at 100 Mbps queries only Tulsa and orders 50 to 100; missing speed, missing site and unknown site need clarification with no lookups; missing router inventory holds. A7: model attempt 3 of 4 recovers; model always failing, bad tool choices and a lookup down for 6 attempts stop with visible reasons and zero orders. A11: already at speed, downgrade, unknown. A12: both faults 503x4 then 200 under attempts 1 to 5 with one Activity ID, same model call count as the fault-off case, which succeeds on first requests. 13 passed in about 116 s."
     },
     {
       "id": "S13",

@@ -9,8 +9,10 @@ import json
 import os
 import subprocess
 import uuid
+from contextlib import contextmanager
 from dataclasses import dataclass
 from pathlib import Path
+from typing import Iterator
 
 import pytest
 from playwright.sync_api import sync_playwright
@@ -36,10 +38,11 @@ class BrowserStack:
         return json.loads(path.read_text())["pid"] if path.exists() else None
 
 
-@pytest.fixture(scope="module")
-def stack(tmp_path_factory):
+@contextmanager
+def running_stack(tmp_path_factory, label: str, **extra: str) -> Iterator[BrowserStack]:
+    """Start a rehearsal stack through start.sh with its own data, ports and queue."""
     run = uuid.uuid4().hex[:8]
-    data_dir = tmp_path_factory.mktemp("browser") / f"data-{run}"
+    data_dir = tmp_path_factory.mktemp(label) / f"data-{run}"
     web_port, telecom_port, status_port = free_port(), free_port(), free_port()
     env = {
         **os.environ,
@@ -47,9 +50,10 @@ def stack(tmp_path_factory):
         "WEB_PORT": str(web_port),
         "TELECOM_API_PORT": str(telecom_port),
         "WORKER_STATUS_PORT": str(status_port),
-        "TASK_QUEUE": f"test-browser-{run}",
-        "WORKFLOW_ID_PREFIX": f"test-browser-{run}-",
+        "TASK_QUEUE": f"test-{label}-{run}",
+        "WORKFLOW_ID_PREFIX": f"test-{label}-{run}-",
         "START_TIMEOUT": "30",
+        **extra,
     }
     env.pop("OPENAI_API_KEY", None)
     s = BrowserStack(data_dir, env, f"http://127.0.0.1:{web_port}", f"http://127.0.0.1:{telecom_port}")
@@ -59,6 +63,12 @@ def stack(tmp_path_factory):
         yield s
     finally:
         s.script("stop.sh")
+
+
+@pytest.fixture(scope="module")
+def stack(tmp_path_factory):
+    with running_stack(tmp_path_factory, "browser") as s:
+        yield s
 
 
 @pytest.fixture(scope="module")
