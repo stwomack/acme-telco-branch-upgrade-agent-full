@@ -124,8 +124,8 @@
       "verification": [
         ".venv/bin/pytest tests/decision -q"
       ],
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "worker/decision.py, pure (no I/O, clock or randomness) so the Workflow can call it. check_request (sites + speed, clarification text, unsupported sites), parse_speed/format_speed (Mbps/Gbps, '1,000 Mbps'), normalize_site, evidence_from_results (tool results {site, lookup, status ok|missing|failed, value, service_id}; ok wins), decide_site (unknown, already_at_speed, downgrade, blocked with limiting_component circuit|router or evidence_missing, eligible), evaluate (decisions, proposal with deterministic sha256 proposal_id, reasons, order_count, requires_approval), order_request (POST /orders body from the proposal line only)."
     },
     {
       "id": "S05",

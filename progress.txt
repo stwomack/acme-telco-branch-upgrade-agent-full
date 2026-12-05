@@ -45,3 +45,16 @@ Commands: .venv/bin/pytest tests/telecom/test_orders.py -q 17 passed (includes a
   that leaves zero orders, zero fault state and zero attempts, 8 concurrent identical submissions creating one order, and
   a real subprocess). tests/unit + tests/telecom 46 passed.
 Gotchas: S06 submit Activity must treat 503 as retryable, and 404/409/422 as non-retryable ApplicationError.
+
+## 2026-12-05 S04 Decision engine in plain code: PASS
+Changed: worker/decision.py, tests/decision/test_decision.py (41 tests).
+Design: evaluate(case_id, sites, requested_mbps, tool_results) is the single entry point. Tool results are the structured
+  records the Workflow keeps from each inventory Activity: {site, lookup, status: ok|missing|failed, value, service_id?, detail?}.
+  A failed or missing result never contributes a value, even if one is present. Order of checks per site: current speed
+  missing -> unknown; equal -> already_at_speed; lower -> downgrade; any known capacity below target -> blocked with the
+  lowest limiting component; any capacity missing -> blocked with evidence_missing (never eligible); missing service id ->
+  unknown; else eligible. proposal_id = "prop-" + sha256(case_id + lines)[:12], deterministic so it is replay safe and
+  bound to the exact order contents. order_request builds the POST /orders body only from proposal lines.
+  check_request handles missing sites, missing or unparseable speed and unsupported sites with clarification text.
+Commands: .venv/bin/pytest tests/decision -q 41 passed. unit+telecom+decision 87 passed.
+Gotchas: decision.py imports only shared/ and stdlib, so it is safe in the Workflow sandbox. Display uses "1,000 Mbps".
