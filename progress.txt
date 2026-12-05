@@ -58,3 +58,26 @@ Design: evaluate(case_id, sites, requested_mbps, tool_results) is the single ent
   check_request handles missing sites, missing or unparseable speed and unsupported sites with clarification text.
 Commands: .venv/bin/pytest tests/decision -q 41 passed. unit+telecom+decision 87 passed.
 Gotchas: decision.py imports only shared/ and stdlib, so it is safe in the Workflow sandbox. Display uses "1,000 Mbps".
+
+## 2026-12-05 S05 Agent definition, tools and the deterministic rehearsal model provider: PASS
+Changed: worker/agent.py, worker/rehearsal.py, tests/model/test_agent.py (27 tests).
+Verified in the installed packages (temporalio-openai-agents 2.0.0, openai-agents 0.24.0):
+  - temporalio.openai_agents.workflow.activity_as_tool accepts retry_policy, start_to_close_timeout, schedule_to_close_timeout,
+    heartbeat_timeout and summary. No function-tool fallback is needed for the inventory Retry Policy. Decision recorded here.
+  - activity_as_tool returns str(result), so inventory Activities will return a JSON string.
+  - Bad tool arguments go to failure_error_function (model-visible text). Unknown tool names raise ModelBehaviorError unless
+    RunConfig.tool_not_found_behavior="return_error_to_model", which run_config() sets.
+  - activity_as_tool's run_activity does not catch Activity errors: an exhausted tool Activity raises out of Runner.run. The
+    guarded_tool wrapper catches it, records a failed result with the cause message and tells the model the lookup failed,
+    so the Workflow always sees the exhausted lookup. Confirm against a real Worker in S06.
+  - temporalio.openai_agents.testing provides ResponseBuilders, TestModel, TestModelProvider, AgentEnvironment. The scripted
+    provider is TestModelProvider(ScriptedModel()); ScriptedModel builds responses with ResponseBuilders.
+  - Tracing: OPENAI_AGENTS_DISABLE_TRACING, set_tracing_disabled and RunConfig.tracing_disabled exist. run_config() sets
+    tracing_disabled=True; the no-network test turns the global switch back on and still sees zero socket activity.
+Design: the agent returns CaseInterpretation; plain code (decision.check_request) decides ok or clarification. The ledger, not
+  the model, supplies evidence. ScriptedModel derives every step from the input transcript (request text, tool calls, real
+  tool outputs), so retries and Worker restarts replay the same plan; one tool call per turn, featured request = 7 model calls.
+  Test behaviors travel in the agent instructions as "[rehearsal-test-behaviors: {...}]" and are never set by the presenter UI.
+Commands: .venv/bin/pytest tests/model -q 27 passed. All suites so far 114 passed.
+Gotchas: MAX_TURNS 16. Repeats beyond 2 per lookup set budget_exhausted and the outcome becomes error with a visible reason.
+  Transient model failures use activity.info().attempt inside the model Activity, so the Temporal retry policy recovers them.

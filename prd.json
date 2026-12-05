@@ -153,8 +153,8 @@
       "verification": [
         ".venv/bin/pytest tests/model -q"
       ],
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "worker/agent.py: build_agent (exactly the three inventory tools, output_type CaseInterpretation {sites, requested_speed, requested_unit, summary, clarification_question}), guarded_tool wraps each tool (activity_as_tool in S06) with a ToolLedger: validates {site} args, answers up to 2 repeats per lookup from the record without a new Activity, refuses more, caps 12 tool calls, records structured results {tool, site, lookup, status ok|missing|failed, value, service_id, detail}; catches tool exceptions as failed results. run_config: tracing_disabled, tool_not_found_behavior=return_error_to_model. run_agent validates the interpretation with decision.check_request. worker/rehearsal.py: ScriptedModel (Model interface, stateless from input, reuses temporalio.openai_agents.testing ResponseBuilders/TestModelProvider), scripted_model_provider(). Test-only behaviors via a marker in agent instructions: transient_model_failures (uses activity.info().attempt in Temporal), model_always_fails, repeat_tool, invalid_tool_name, invalid_arguments. activity_as_tool in 2.0.0 accepts retry_policy, so no fallback needed."
     },
     {
       "id": "S06",
