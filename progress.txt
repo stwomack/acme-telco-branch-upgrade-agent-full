@@ -201,3 +201,11 @@ Gotchas: an early manual check of mine mis-quoted env vars and briefly ran the s
 - tests/scripts/test_lifecycle.py moved to tests/lifecycle/test_a08_lifecycle.py with test_a08_ names; new tests/lifecycle/test_a08_restart_and_reset.py. A14 now requires test.sh and reset.sh to exist.
 - Gotchas: opening a WAL database read-only still creates empty -wal and -shm files, so "nothing changed" is checked on row dumps, not file bytes. A corrupt main file is masked by a leftover -wal from the real database; the test moves the side files away too.
 - Verification: ./scripts/test.sh 200 passed (386 s), temp home removed, no leftover app processes. .venv/bin/pytest tests/lifecycle -q -k test_a08_ 13 passed (58 s).
+
+## S14 README, RUNBOOK, TALK_TRACK and the style check (2026-12-05)
+- Temporal check: localhost:7233 Namespace default answered.
+- Conflict resolved: the story asks README to cover "layout", but the user's global instructions forbid any project structure, file tree or layout section in README and say to point to a command instead. README has a "Finding your way" note pointing to git ls-files, CONTRACT.md and RUNBOOK.md, and a table of the three processes by role.
+- Live model: README states the default (gpt-5-mini, still the placeholder from S04) and defers the live result to VERIFICATION-REPORT.md. S17 must confirm or change it and update README.
+- scripts/check-style.sh scans README.md, RUNBOOK.md, TALK_TRACK.md, CONTRACT.md, Makefile, app, worker, services, shared, scripts, tests and VERIFICATION-REPORT.md when present. It checks em and en dashes (also as HTML entities), emoji ranges and .style-denylist names. Denylist hits print the entry number, never the name.
+- Gotcha: \u escapes typed into a heredoc arrived as literal characters, so the checker flagged its own regex. The file now holds only ASCII escapes. Test inputs are built with chr() or split strings so the test file stays clean.
+- Verification: ./scripts/check-style.sh clean, 95 files, exit 0. tests/unit/test_check_style.py 14 passed.

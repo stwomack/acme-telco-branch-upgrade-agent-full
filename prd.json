@@ -416,8 +416,8 @@
       "verification": [
         "./scripts/check-style.sh"
       ],
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "README.md rewritten: what runs, prerequisites (running Temporal Service, tested macOS Apple Silicon, Linux untested), first-run downloads, setup, start, commands table with make targets, configuration, model (rehearsal provider, live OPENAI_MODEL default gpt-5-mini, live status deferred to VERIFICATION-REPORT.md), pinned versions, tests, canonical attribution. Layout: the global user rule forbids a file tree or layout section in README, so README points to git ls-files plus CONTRACT.md and RUNBOOK.md instead. RUNBOOK.md: before you start, start, seven beats each with Do, See and Code (file and symbol), fault injection, reset, troubleshooting table. TALK_TRACK.md: overview, three takeaways, Tell/Show/Tell beats with quoted lines for the main path, the order-retry demo and alternate requests, close, Q and A, stall guidance, reset; names no one. scripts/check-style.sh (exit 0/1/2, denylist by entry number, skips binaries and builder inputs) with tests/unit/test_check_style.py (14 passed). ./scripts/check-style.sh: clean, 95 files."
     },
     {
       "id": "S15",
