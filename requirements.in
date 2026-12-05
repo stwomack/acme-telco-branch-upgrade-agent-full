@@ -1,0 +1,11 @@
+# Direct dependencies. Regenerate requirements.lock with scripts/lock.sh after editing.
+temporalio==1.37.0
+temporalio-openai-agents==2.0.0
+openai-agents==0.24.0
+openai==3.65.0
+fastapi==0.165.2
+uvicorn==0.55.0
+httpx==0.29.0
+pytest==9.2.0
+pytest-asyncio==1.5.0
+playwright==1.65.3

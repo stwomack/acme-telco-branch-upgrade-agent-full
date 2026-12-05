@@ -1,1 +1,18 @@
 # progress.txt: running log for telecom-branch-upgrade-agent, one entry per iteration
+
+## 2026-12-05 S01 Scaffold, locked dependencies, setup script and configuration: PASS
+Changed: created app/, app/static/, worker/, services/telecom/, shared/, tests/unit, tests/integration, scripts/.
+  requirements.in (direct pins) and requirements.lock (uv pip compile --generate-hashes --universal --python-version 3.11, via scripts/lock.sh).
+  scripts/setup.sh: picks PYTHON or python3.13/3.12/3.11/3.14/python3 >= 3.11, creates .venv, pip install --require-hashes,
+  stamps the lock sha so reruns skip reinstall, installs Playwright chromium, import-checks the integration, prints versions.
+  shared/config.py (Settings, load_settings, ConfigError) with tests/unit/test_config.py. pytest.ini (asyncio_mode auto, pythonpath .).
+  .env.example (placeholders), .gitignore (.venv, data/, logs/, .env, .style-denylist), Makefile (setup target), README.md.
+Versions: temporalio 1.37.0, temporalio-openai-agents 2.0.0 (latest; requires openai-agents >=0.22,<0.25, so openai-agents 0.24.0),
+  openai 3.65.0, fastapi 0.165.2, uvicorn 0.55.0, httpx 0.29.0, pytest 9.2.0, pytest-asyncio 1.5.0, playwright 1.65.3.
+Release notes read for temporalio-openai-agents 2.0.0. Relevant breaking changes: RunConfig(model_provider=...) in a Workflow raises,
+  so the rehearsal provider must go to OpenAIAgentsPlugin(model_provider=...); per-run tracing keys refused; model Activities get a
+  10 s default heartbeat timeout; sync function tools run in Workflow code (keep them fast and I/O free); bad tool args go back to the model.
+  Changelog also notes "a tool activity failure fails the agent run as retryable" (#406): check in S05/S06 how Runner.run surfaces exhausted tool Activities.
+Commands: ./scripts/setup.sh (fresh, 30 s) PASS; ./scripts/setup.sh (rerun, from /tmp and repo root) PASS; .venv/bin/pytest tests/unit -q 8 passed;
+  make setup PASS; missing-prerequisite paths (bad PYTHON, missing lock) print actionable errors and exit 1.
+Gotchas: system python3 is 3.14.2; setup prefers 3.13. progress.txt was deleted in the working tree at loop start; restored from HEAD.
