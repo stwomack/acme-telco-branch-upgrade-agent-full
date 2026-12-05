@@ -219,3 +219,12 @@ Gotchas: an early manual check of mine mis-quoted env vars and briefly ran the s
 - Remaining, recorded as expected: an open page logs net::ERR_CONNECTION_REFUSED in the console while the web app is stopped during a warm restart. Nothing appears on screen, and the page recovers on its own.
 - Verification: .venv/bin/pytest tests/browser -q -k test_a10_ passed. Full tests/browser: 2 passed. tests/recovery and tests/approval rerun after the Worker change: 10 passed. check-style clean.
 - Latest timings: cold start 2.25 s, presenter path 37.7 s (40.0 s after setup), warm start 2.26 s.
+
+## S16 Canonical UI comparison (2026-12-05)
+- Temporal check: localhost:7233 Namespace default answered.
+- The reference renders without its gateway. app.js and config.js are classic scripts, freshStart works offline, and Playwright routes stub http://localhost:8000. Its own renderers drew a conversation for side-by-side captures, so no fallback to source-only CSS comparison was needed.
+- The pinned clone now lives in .cache/canonical-ai-demo (added .cache/ to .gitignore). The test clones it if missing and checks HEAD against the pinned commit. CANONICAL_DIR overrides the location.
+- Measurement gotchas: the reference focuses its input on load (:focus-within changes composer border and shadow), and the composer transition lasts .18 s. The test blurs, moves the mouse away and waits 400 ms before reading computed styles.
+- Narrow fixes: the six-column findings table broke numbers mid-word at 390 px, so it now stacks per site under 640 px (data-label cells). Tool names in lookup rows broke mid-word, so the site and tool now take a full line, the tool name uses nowrap at 11 px, and attempts and value sit below.
+- Inherited from the source and left as is: fixed top buttons float over scrolled content at narrow width. Recorded in the comparison.
+- Verification: .venv/bin/pytest tests/browser -q -k test_a13_ passed; all browser tests (A1, A10, A13) 3 passed in 164 s; check-style clean.

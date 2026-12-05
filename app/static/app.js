@@ -202,8 +202,10 @@ function findingsBlock(view) {
   const facts = siteFacts(view).filter((f) => f.decision);
   if (facts.length) {
     html += '<table><thead><tr><th>Site</th><th>Subscribed</th><th>Requested</th><th>Circuit</th><th>Router</th><th>Outcome</th></tr></thead><tbody>' +
-      facts.map((f) => `<tr data-site="${escapeHtml(f.site)}"><td>${escapeHtml(f.name)}</td><td>${escapeHtml(fmt(f.current))}</td><td>${escapeHtml(fmt(f.requested))}</td>` +
-        `<td>${escapeHtml(fmt(f.circuit))}</td><td>${escapeHtml(fmt(f.router))}</td><td>${escapeHtml(f.decision.outcome_label)}</td></tr>`).join('') +
+      facts.map((f) => `<tr data-site="${escapeHtml(f.site)}"><td data-label="Site">${escapeHtml(f.name)}</td>` +
+        `<td data-label="Subscribed">${escapeHtml(fmt(f.current))}</td><td data-label="Requested">${escapeHtml(fmt(f.requested))}</td>` +
+        `<td data-label="Circuit">${escapeHtml(fmt(f.circuit))}</td><td data-label="Router">${escapeHtml(fmt(f.router))}</td>` +
+        `<td data-label="Outcome">${escapeHtml(f.decision.outcome_label)}</td></tr>`).join('') +
       '</tbody></table>';
     html += facts.map((f) => `<p>${escapeHtml(f.decision.reason)}</p>`).join('');
   }

@@ -464,8 +464,8 @@
       "verification": [
         ".venv/bin/pytest tests/browser -q -k test_a13_"
       ],
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "tests/browser/test_a13_canonical_comparison.py renders the pinned reference (5c81ec37) itself: its web folder is served statically from .cache/canonical-ai-demo (gitignored; cloned if missing, HEAD checked) with its backend API stubbed by Playwright routes, and its own renderers (addMsg, renderProgress, renderItinerary, showApprovalCard, openControls) draw an equivalent conversation. 76 computed-style values across 16 matched elements (body, main, #chat, composer, input, send, rail, top buttons, hero title, user and assistant messages, progress and approval cards, approve pill, drawer) all match at 1440x960, and the chat is 760 px centered at the same x, the rail at x=0, the composer 760 px. At 390 px: no horizontal scroll at opening, approval, drawer and receipt; no element past the viewport; evidence, five retry rows, Approve and Reject reachable; no table value or tool name wraps mid-word. Fixes from the captures: the findings table stacks into one card per site at 640 px and below, and lookup rows keep tool names whole. Limitation recorded: the reference content is the travel demo, so the comparison is of styles and layout, not wording; the floating top buttons overlap scrolled content at narrow width in both, inherited from the source. 18 captures in test-results/a13/, table in test-results/a13-comparison.json."
     },
     {
       "id": "S17",

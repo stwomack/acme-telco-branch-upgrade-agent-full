@@ -282,6 +282,20 @@
     .msg, .approval-card, .progress-card, .receipt-card { max-width: 91%; width: 91%; }
     footer { padding: 11px 14px 16px; }
     #composer { border-radius: 16px; padding-left: 16px; }
+    /* The per-site findings table becomes one stacked card per site, so numbers never wrap mid-word. */
+    .msg.assistant table, .msg.assistant tbody { display: block; table-layout: auto; }
+    .msg.assistant thead { display: none; }
+    .msg.assistant tr { display: block; margin: 8px 0; border: 1px solid var(--border); border-radius: 10px; padding: 4px 10px; }
+    .msg.assistant td { display: flex; justify-content: space-between; gap: 12px; border: 0; padding: 4px 0; overflow-wrap: normal; word-break: normal; }
+    .msg.assistant td::before { content: attr(data-label); color: var(--muted); }
+    .msg.assistant td:first-child { font-weight: 650; color: var(--text); }
+    .msg.assistant td:first-child::before { content: none; }
+    /* Lookup rows: site and tool on one full line, attempts and value below. Tool names never break. */
+    .stage summary { flex-wrap: wrap; row-gap: 2px; }
+    .stage .label { flex: 1 1 calc(100% - 28px); }
+    .stage .tool { display: block; white-space: nowrap; font-size: 11px; }
+    .stage .att { margin-left: 28px; }
+    .stage .val { margin-left: auto; }
   }
   @media (prefers-reduced-motion: reduce) { *, *::before, *::after { transition-duration: .01ms !important; } }
 </style>
