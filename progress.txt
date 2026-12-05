@@ -149,3 +149,22 @@ Design: submit token -> deterministic case ID, so a double click, a retried requ
 Commands: .venv/bin/pytest tests/app tests/contract -q 19 passed in 5 s. Full suite .venv/bin/pytest tests -q 150 passed in 127 s.
 Gotchas: S09 start.sh must also strip OPENAI_API_KEY from the web app and telecom API environments (the process's initial environ block is
   still visible to ps even after os.environ.pop). The Worker shares DATA_DIR with the web app only to read mode.json; it owns no SQLite file.
+
+## 2026-12-05 S09 Process lifecycle scripts and Makefile targets: PASS
+Temporal check: localhost:7233 default answered.
+Changed: scripts/ctl.py (process control), scripts/_ctl.sh, scripts/{start,stop,status,web-start,web-stop,telecom-api-start,
+  telecom-api-stop,worker-start,worker-stop,worker-crash}.sh, Makefile (all ten targets, SCRIPTS ?= and ARGS passthrough),
+  tests/scripts/test_lifecycle.py (10 tests), tests/make/test_a14_makefile.py (22 tests).
+Design: process identity = PID + `ps -o lstart=` + `ps -o command=`, recorded after spawn in DATA_DIR/run/<component>.json. A record
+  whose PID is gone or now belongs to a different process is removed as stale and never signaled (tested with the test runner's own PID).
+  Children run with start_new_session and log to DATA_DIR/logs. Readiness polls each component's /health (Worker: its status port)
+  with START_TIMEOUT (25 s default). Occupied ports are refused by name and port before spawning. start orders telecom API, Worker, web
+  app and on failure stops only the components that invocation launched. Temporal check = Client.connect + DescribeNamespace with a
+  5 s budget; failure prints the address and Namespace and exits 1 before anything is spawned. Mode mismatch is checked against the
+  running Worker's /health. worker-crash verifies identity, SIGKILLs, waits up to 5 s for the PID to vanish, prints the restart
+  command; it has no options. status works with any component down and lists open cases from the web app.
+Commands: .venv/bin/pytest tests/scripts -q 10 passed in 25 s; .venv/bin/pytest tests/make -q -k test_a14_ 22 passed. No stray processes
+  afterwards (pgrep).
+Gotchas: an early manual check of mine mis-quoted env vars and briefly ran the stack on the default ports 8800-8802 in a scratch data
+  directory; it was stopped by stop.sh and the directory removed. Process env inspection on macOS uses `ps -E -ww`. test.sh and
+  reset.sh are S13; the Makefile already targets them.

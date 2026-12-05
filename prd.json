@@ -279,8 +279,8 @@
         ".venv/bin/pytest tests/scripts -q",
         ".venv/bin/pytest tests/make -q -k test_a14_"
       ],
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "scripts/ctl.py does the work; start.sh, stop.sh, status.sh, web-start/stop.sh, telecom-api-start/stop.sh, worker-start/stop/crash.sh are thin wrappers via scripts/_ctl.sh. Logs in DATA_DIR/logs/<component>.log, identity in DATA_DIR/run/<component>.json (PID + ps lstart + ps command, all three must match before any signal). start checks mode mismatch, live key, Temporal endpoint and Namespace, writes mode.json, starts telecom API, Worker, web app with bounded /health readiness, cleans up only what it launched, prints App and Temporal Web UI URLs. OPENAI_API_KEY is stripped from every child except the Worker; .env is read without overriding the environment. Makefile targets call scripts with SCRIPTS overridable and ARGS passthrough."
     },
     {
       "id": "S10",
