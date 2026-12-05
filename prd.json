@@ -314,8 +314,8 @@
         ".venv/bin/pytest tests/browser -q -k test_a01_",
         "./scripts/stop.sh"
       ],
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Canonical clone verified at 5c81ec37c96767a885901d7a08bc3467b485fadb outside the repo (web/index.html and web/app.js present, no license file). app/static/index.html and app.js adapt its CSS variables, chat layout, typing bubble, progress and approval cards and drawer; README carries the attribution. The page rebuilds from GET /api/cases/{id} plus /attempts every second with keyed blocks, so it works with the Worker down and survives refresh. tests/browser/test_a01_main_path.py runs an isolated stack through start.sh and checks summary facts, the single St. Louis line, zero orders on screen and in the telecom store, five expandable St. Louis attempts across refresh, the crash command, the narrow layout, and one persisted order after approve. Passed twice in a row."
     },
     {
       "id": "S11",

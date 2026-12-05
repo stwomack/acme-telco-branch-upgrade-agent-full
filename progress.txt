@@ -168,3 +168,11 @@ Commands: .venv/bin/pytest tests/scripts -q 10 passed in 25 s; .venv/bin/pytest 
 Gotchas: an early manual check of mine mis-quoted env vars and briefly ran the stack on the default ports 8800-8802 in a scratch data
   directory; it was stopped by stop.sh and the directory removed. Process env inspection on macOS uses `ps -E -ww`. test.sh and
   reset.sh are S13; the Makefile already targets them.
+
+## S10 Presenter UI adapted from the canonical frontend (2026-12-05)
+- Cloned temporal-sa/canonical-ai-demo into the scratchpad and checked out 5c81ec37c96767a885901d7a08bc3467b485fadb. web/index.html and web/app.js exist. The repository has no license file; README attributes the source.
+- Upstream at that commit defaults its OpenAI provider to gpt-6-luna. Treat that only as a hint for S17, which must verify the live model against the OpenAI docs.
+- app/static/app.js renders keyed blocks and replaces a block only when its markup changes, so the 1 s poll does not flicker.
+- Pitfall found by A1: a poll re-render could replace an attempts row between the presenter's click and the toggle event, losing the open state. Fix: read open rows before replacing markup and record toggles with one capturing listener on document.
+- Non-ASCII glyphs (check mark, box drawing) replaced with an inline SVG and ASCII so the S14 style checker has no borderline cases.
+- Verification: start.sh --rehearsal ok; pytest tests/browser -k test_a01_ 1 passed (twice, about 36 s each); stop.sh ok. tests/app, tests/contract and tests/unit: 27 passed.

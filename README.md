@@ -2,6 +2,8 @@
 
 A local durable AI agent demo built on Temporal, the Temporal Python SDK and the OpenAI Agents SDK. An Acme Telco Business service representative asks the agent to upgrade two fictional customer branches to 1 Gbps. All customer data is fictional.
 
+The presenter screen's presentation layer (layout, styles and renderer structure in `app/static`) is adapted from [temporal-sa/canonical-ai-demo](https://github.com/temporal-sa/canonical-ai-demo) at commit `5c81ec37c96767a885901d7a08bc3467b485fadb`. Its gateway, Docker and Compose files are not used.
+
 ## Requirements
 
 - macOS or Linux. Tested on macOS (Apple Silicon) with Python 3.13.
