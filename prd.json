@@ -391,8 +391,8 @@
         "./scripts/test.sh",
         ".venv/bin/pytest tests/lifecycle -q -k test_a08_"
       ],
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "scripts/test.sh: fresh mktemp home, DATA_DIR inside it, three free ports, TASK_QUEUE and WORKFLOW_ID_PREFIX test-run-<id>, OPENAI_API_KEY unset unless --live (which needs the key and exits 2 without it), Temporal checked first, pytest with --basetemp under the home, then stops only processes found through PID files under that home; removes the home on success, keeps it on failure. Extra args pass through to pytest. scripts/reset.sh -> ctl.py reset: no flag explains and exits 0; --yes refuses if any component is verified running or its port is in use, if the web db cannot be read, if Temporal cannot be queried, or if Temporal reports a Running execution for this task queue and prefix (visibility query plus describe of locally open cases); otherwise deletes web.sqlite3 and telecom.sqlite3 (and WAL files) in DATA_DIR only and recreates empty schemas; logs, mode.json and Temporal history kept. A8 tests: tests/lifecycle (lifecycle tests moved from tests/scripts and renamed test_a08_*, plus full stop at approval then approve, test.sh beside a presenter case, scoped reset refusals and retained history). test.sh: 200 passed in 386 s; A8: 13 passed."
     },
     {
       "id": "S14",

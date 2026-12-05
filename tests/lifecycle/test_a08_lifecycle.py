@@ -78,7 +78,7 @@ def env(tmp_path):
     e.run("stop.sh")
 
 
-def test_start_rehearsal_status_repeat_and_stop(env):
+def test_a08_start_rehearsal_status_repeat_and_stop(env):
     r = env.run("start.sh", "--rehearsal")
     assert r.returncode == 0, r.stderr + r.stdout
     assert f"App:              {env.web}" in r.stdout
@@ -109,7 +109,7 @@ def test_start_rehearsal_status_repeat_and_stop(env):
     assert view.status_code == 200 and view.json()["case_id"] == case["case_id"]
 
 
-def test_mode_mismatch_and_persisted_mode_after_crash(env):
+def test_a08_mode_mismatch_and_persisted_mode_after_crash(env):
     assert env.run("start.sh", "--rehearsal").returncode == 0
     r = env.run("start.sh", "--live", OPENAI_API_KEY="sk-test-not-real")
     assert r.returncode != 0 and "mode mismatch" in r.stderr
@@ -132,12 +132,12 @@ def test_mode_mismatch_and_persisted_mode_after_crash(env):
     assert httpx.get(f"http://127.0.0.1:{env.status_port}/health", timeout=5).json()["mode"] == "rehearsal"
 
 
-def test_worker_crash_takes_no_timing_options():
+def test_a08_worker_crash_takes_no_timing_options():
     text = (SCRIPTS / "worker-crash.sh").read_text()
     assert "sleep" not in text and "--delay" not in text and "--after" not in text
 
 
-def test_components_independent_and_repeatable(env):
+def test_a08_components_independent_and_repeatable(env):
     for _ in range(2):
         assert env.run("telecom-api-start.sh").returncode == 0
     telecom = env.pid("telecom-api")
@@ -155,7 +155,7 @@ def test_components_independent_and_repeatable(env):
     assert not alive(telecom)
 
 
-def test_stale_pid_file_is_never_signaled(env):
+def test_a08_stale_pid_file_is_never_signaled(env):
     run = env.data_dir / "run"
     run.mkdir(parents=True)
     # Our own PID with a different start time: a recycled PID. It must not be signaled.
@@ -170,7 +170,7 @@ def test_stale_pid_file_is_never_signaled(env):
     assert r.returncode == 0 and "removed stale PID file" in r.stdout and alive(env.pid("telecom-api"))
 
 
-def test_occupied_port_named_and_cleanup_limited_to_this_invocation(env):
+def test_a08_occupied_port_named_and_cleanup_limited_to_this_invocation(env):
     assert env.run("telecom-api-start.sh").returncode == 0  # started by an earlier invocation
     telecom = env.pid("telecom-api")
     with socket.socket() as blocker:
@@ -184,7 +184,7 @@ def test_occupied_port_named_and_cleanup_limited_to_this_invocation(env):
     assert env.pid("telecom-api") == telecom and alive(telecom)  # not started by this invocation, left alone
 
 
-def test_unreachable_temporal_fails_without_launching(tmp_path):
+def test_a08_unreachable_temporal_fails_without_launching(tmp_path):
     port = free_port()
     e = Env(tmp_path, TEMPORAL_ADDRESS=f"127.0.0.1:{port}", TEMPORAL_CHECK_TIMEOUT="3")
     r = e.run("start.sh", "--rehearsal")
@@ -195,13 +195,13 @@ def test_unreachable_temporal_fails_without_launching(tmp_path):
         assert s.connect_ex(("127.0.0.1", port)) != 0  # nothing was launched on that address
 
 
-def test_live_without_key_fails_clearly(env):
+def test_a08_live_without_key_fails_clearly(env):
     r = env.run("start.sh")
     assert r.returncode != 0 and "Live OpenAI mode needs OPENAI_API_KEY" in r.stderr
     assert env.pid("worker") is None and env.pid("web") is None and env.pid("telecom-api") is None
 
 
-def test_key_reaches_only_the_worker(tmp_path):
+def test_a08_key_reaches_only_the_worker(tmp_path):
     e = Env(tmp_path, OPENAI_API_KEY="sk-test-only-worker-sees-this")
     try:
         r = e.run("start.sh", "--live")
@@ -214,6 +214,6 @@ def test_key_reaches_only_the_worker(tmp_path):
         e.run("stop.sh")
 
 
-def test_scripts_work_from_any_directory(env, tmp_path):
+def test_a08_scripts_work_from_any_directory(env, tmp_path):
     r = env.run("status.sh", cwd=tmp_path)
     assert r.returncode == 0 and "Mode:" in r.stdout

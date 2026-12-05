@@ -194,3 +194,10 @@ Gotchas: an early manual check of mine mis-quoted env vars and briefly ran the s
 - Open cases left awaiting approval are rejected at the end of each test so no test Workflow stays running.
 - No product code changed.
 - Verification: .venv/bin/pytest tests/e2e -q 13 passed (115.9 s). No leftover app processes afterwards.
+
+## S13 Isolated test runner, reset and full-stack restart (2026-12-05)
+- Temporal check: localhost:7233 Namespace default answered.
+- scripts/test.sh and scripts/reset.sh added; reset lives in ctl.py (cmd_reset). Verified the visibility query `WorkflowId STARTS_WITH "<prefix>" AND TaskQueue = "<queue>" AND ExecutionStatus = "Running"` works on server 1.32.2 before relying on it.
+- tests/scripts/test_lifecycle.py moved to tests/lifecycle/test_a08_lifecycle.py with test_a08_ names; new tests/lifecycle/test_a08_restart_and_reset.py. A14 now requires test.sh and reset.sh to exist.
+- Gotchas: opening a WAL database read-only still creates empty -wal and -shm files, so "nothing changed" is checked on row dumps, not file bytes. A corrupt main file is masked by a leftover -wal from the real database; the test moves the side files away too.
+- Verification: ./scripts/test.sh 200 passed (386 s), temp home removed, no leftover app processes. .venv/bin/pytest tests/lifecycle -q -k test_a08_ 13 passed (58 s).

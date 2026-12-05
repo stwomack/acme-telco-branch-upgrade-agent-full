@@ -52,5 +52,4 @@ def test_a14_default_scripts_folder_is_the_project():
     text = (PROJECT_ROOT / "Makefile").read_text()
     assert "SCRIPTS ?= $(CURDIR)/scripts" in text
     for script, _ in TARGETS.values():
-        if script not in ("test.sh", "reset.sh"):  # delivered in S13
-            assert (PROJECT_ROOT / "scripts" / script).exists(), script
+        assert (PROJECT_ROOT / "scripts" / script).exists(), script

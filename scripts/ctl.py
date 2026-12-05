@@ -424,6 +424,115 @@ def cmd_status(s: Settings, env: dict[str, str]) -> int:
     return 0
 
 
+# ---------------------------------------------------------------------------
+# Reset
+
+WEB_DB = "web.sqlite3"
+TELECOM_DB = "telecom.sqlite3"
+TERMINAL_STATUSES = ("needs_clarification", "completed", "rejected", "blocked", "error")
+
+
+def db_files(s: Settings) -> list[Path]:
+    return [s.data_dir / f"{name}{suffix}" for name in (WEB_DB, TELECOM_DB) for suffix in ("", "-wal", "-shm")]
+
+
+def explain_reset(s: Settings) -> int:
+    say("reset.sh clears and reseeds this demo's business data, then exits. It changes nothing without --yes.")
+    say("")
+    say(f"Data directory:   {s.data_dir}")
+    say(f"  {WEB_DB}       the web app's cases and Signal receipts: emptied")
+    say(f"  {TELECOM_DB}   the telecom API's lookup counters, attempt logs, orders and order attempts: emptied")
+    say("  The fictional St. Louis and Tulsa fixtures are built into the telecom API and come back unchanged.")
+    say("  Logs, the saved mode and Temporal history are kept. Other data directories are not touched.")
+    say("")
+    say("It refuses while any app process is running, while this demo has open cases, or when it cannot check either.")
+    say("Run: ./scripts/stop.sh, then ./scripts/reset.sh --yes")
+    return 0
+
+
+def local_open_cases(s: Settings) -> list[str]:
+    """Cases the web app's projection does not show as finished. Raises CtlError if unreadable."""
+    import sqlite3
+
+    path = s.data_dir / WEB_DB
+    if not path.exists():
+        return []
+    try:
+        conn = sqlite3.connect(f"file:{path}?mode=ro", uri=True, timeout=5)
+        try:
+            marks = ",".join("?" for _ in TERMINAL_STATUSES)
+            rows = conn.execute(f"SELECT case_id FROM cases WHERE status NOT IN ({marks})", TERMINAL_STATUSES).fetchall()
+        finally:
+            conn.close()
+    except sqlite3.Error as exc:
+        raise CtlError(f"reset refused: cannot read the case list in {path}: {exc}. Nothing was changed.") from exc
+    return [r[0] for r in rows]
+
+
+def temporal_open_cases(s: Settings, candidates: list[str]) -> list[str]:
+    """Running executions for this demo: by task queue and Workflow ID prefix, plus the local candidates."""
+    from temporalio.client import Client
+    from temporalio.service import RPCError, RPCStatusCode
+
+    async def probe() -> list[str]:
+        client = await Client.connect(s.temporal_address, namespace=s.temporal_namespace)
+        query = (f'WorkflowId STARTS_WITH "{s.workflow_id_prefix}" AND TaskQueue = "{s.task_queue}" '
+                 'AND ExecutionStatus = "Running"')
+        running = {w.id async for w in client.list_workflows(query)}
+        for case_id in candidates:
+            try:
+                desc = await client.get_workflow_handle(case_id).describe()
+            except RPCError as exc:
+                if exc.status == RPCStatusCode.NOT_FOUND:
+                    continue  # the start never reached Temporal
+                raise
+            if desc.status is not None and desc.status.name == "RUNNING":
+                running.add(case_id)
+        return sorted(running)
+
+    try:
+        return asyncio.run(asyncio.wait_for(probe(), TEMPORAL_TIMEOUT * 2))
+    except Exception as exc:  # noqa: BLE001
+        detail = str(exc).splitlines()[0] if str(exc) else type(exc).__name__
+        raise CtlError(
+            f"reset refused: cannot check for open demo cases in Temporal at {s.temporal_address} "
+            f"(Namespace {s.temporal_namespace}): {detail}. Nothing was changed."
+        ) from exc
+
+
+def cmd_reset(s: Settings, yes: bool) -> int:
+    if not yes:
+        return explain_reset(s)
+    running = []
+    for c in ALL:
+        pid = verified_pid(s, c)
+        if pid is not None:
+            running.append(f"{c.label} (PID {pid})")
+        elif port_in_use(s.bind_host, c.port(s)):
+            running.append(f"{c.label} (port {c.port(s)} is in use)")
+    if running:
+        raise CtlError(f"reset refused: the app is running: {', '.join(running)}. Run ./scripts/stop.sh first. Nothing was changed.")
+    open_cases = temporal_open_cases(s, local_open_cases(s))
+    if open_cases:
+        raise CtlError(
+            f"reset refused: open demo cases exist: {', '.join(open_cases)}. Finish them (approve or reject) "
+            "or let them complete, then reset. Nothing was changed."
+        )
+    removed = [p for p in db_files(s) if p.exists()]
+    for p in removed:
+        p.unlink()
+    from app.store import CaseStore
+    from services.telecom.store import TelecomStore
+
+    s.data_dir.mkdir(parents=True, exist_ok=True)
+    CaseStore(s.data_dir / WEB_DB)
+    TelecomStore(s.data_dir / TELECOM_DB)
+    say(f"reset: removed {len(removed)} database file(s) under {s.data_dir}")
+    say(f"reset: created empty {WEB_DB} and {TELECOM_DB}. Fixtures are built into the telecom API.")
+    say("reset: Temporal history was not touched.")
+    return 0
+
+
 def main(argv: list[str]) -> int:
     parser = argparse.ArgumentParser(prog="ctl")
     sub = parser.add_subparsers(dest="cmd", required=True)
@@ -433,6 +542,7 @@ def main(argv: list[str]) -> int:
     group.add_argument("--rehearsal", action="store_true")
     for name in ("stop", "status", "worker-crash", "check-temporal"):
         sub.add_parser(name)
+    sub.add_parser("reset").add_argument("--yes", action="store_true")
     for c in ALL:
         sub.add_parser(f"{c.name}-start")
         sub.add_parser(f"{c.name}-stop")
@@ -446,6 +556,8 @@ def main(argv: list[str]) -> int:
             return cmd_stop(s)
         if args.cmd == "status":
             return cmd_status(s, env)
+        if args.cmd == "reset":
+            return cmd_reset(s, args.yes)
         if args.cmd == "worker-crash":
             return cmd_worker_crash(s)
         if args.cmd == "check-temporal":
