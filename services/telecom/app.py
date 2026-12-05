@@ -47,6 +47,8 @@ def _decide(site_id: str, lookup: str):
         if fault_applies(faults, site_id, lookup) and request_number <= FAULT_FAILURES_BEFORE_SUCCESS:
             return 503, ERROR_LOOKUP_FAULT, None
         switches = faults.get("test_switches") or {}
+        if f"{site_id}:{lookup}" in switches.get("always_unavailable", []):
+            return 503, ERROR_LOOKUP_FAULT, None
         if lookup == LOOKUP_CURRENT_SERVICE_SPEED and site_id in switches.get("unavailable_current_speed", []):
             return 404, ERROR_RECORD_UNAVAILABLE, None
         if f"{site_id}:{lookup}" in switches.get("missing_capacity", []):

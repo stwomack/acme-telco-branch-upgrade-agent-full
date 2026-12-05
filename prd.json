@@ -191,8 +191,8 @@
       "verification": [
         ".venv/bin/pytest tests/workflow -q"
       ],
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "worker/workflow.py BranchUpgradeCase (Workflow ID = case ID; input {case_id, request_text, mode, model, faults, submit_token, test_behaviors}); register_case Activity PUTs faults to the telecom API; run_agent via Runner.run with activity_as_tool inventory tools (retry 6 attempts, 3 s, x2, 10 s cap, start_to_close 5 s, schedule_to_close 90 s, non-retryable UnknownSite/InvalidRequest/OrderConflict); decision engine builds the proposal; approval wait on submit_decision Signal (hardened in S07); submit_order Activity. worker/runtime.py: OpenAIAgentsPlugin on the Worker Client with ModelActivityParameters (45 s start-to-close, 180 s schedule-to-close, 10 s heartbeat, 4 attempts) and model_provider=scripted in rehearsal. shared/temporal.py: app Client with OpenAIAgentsPlugin() and no provider. worker/contract.py holds names. Exhausted model Activity surfaces from Runner.run as AgentsWorkflowError and is caught into status error; exhausted tool Activity is caught by guarded_tool and recorded as failed. Telecom test switch always_unavailable added."
     },
     {
       "id": "S07",

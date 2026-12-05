@@ -89,6 +89,7 @@ def normalize_faults(raw: dict | None) -> dict:
     faults["test_switches"] = {
         "unavailable_current_speed": sorted(set(test.get("unavailable_current_speed") or [])),
         "missing_capacity": sorted(set(test.get("missing_capacity") or [])),
+        "always_unavailable": sorted(set(test.get("always_unavailable") or [])),
     }
     return faults
 

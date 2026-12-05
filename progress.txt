@@ -81,3 +81,34 @@ Design: the agent returns CaseInterpretation; plain code (decision.check_request
 Commands: .venv/bin/pytest tests/model -q 27 passed. All suites so far 114 passed.
 Gotchas: MAX_TURNS 16. Repeats beyond 2 per lookup set budget_exhausted and the outcome becomes error with a visible reason.
   Transient model failures use activity.info().attempt inside the model Activity, so the Temporal retry policy recovers them.
+
+## 2026-12-05 S06 Case Workflow, Activities, plugin wiring and retry policies: PASS
+Temporal check: localhost:7233 Namespace default answered (server 1.32.2) via Client.connect + DescribeNamespace.
+Changed: worker/contract.py (workflow type BranchUpgradeCase, Signal submit_decision, Query get_case_state, statuses, keys),
+  worker/activities.py (get_current_service_speed, get_circuit_capacity, get_router_capacity, register_case, submit_order),
+  worker/workflow.py, worker/runtime.py, shared/temporal.py, tests/workflow/conftest.py, tests/workflow/test_case_workflow.py (8 tests).
+  services/telecom: test switch always_unavailable ("site:lookup", 503 forever) for the exhausted-lookup test.
+Verified in the installed package:
+  - activity_as_tool(fn, start_to_close_timeout, schedule_to_close_timeout, retry_policy) is used directly. No fallback. The
+    history shows one ActivityTaskScheduled per lookup and ActivityTaskStarted attempt=5 for the faulted lookups.
+  - Activity IDs are sequential per Workflow ("3", "5", ...) and stable across retries; the telecom attempt log shows one
+    Activity ID with attempts 1 to 5.
+  - Exhausted tool Activity: activity_as_tool's run_activity lets the ActivityError propagate; guarded_tool catches it and
+    records a failed result, the model is told, and the decision engine blocks with "could not be verified". Proven by
+    test_a7_exhausted_lookup (6 x 503, attempts 1 to 6, status blocked, zero orders).
+  - Exhausted model Activity: _openai_runner rewraps AgentsException whose cause is a failure exception as AgentsWorkflowError
+    (NonRetryableAgentsWorkflowError when non-retryable). The Workflow catches it and finishes with status error and the cause.
+  - ModelActivityParameters defaults are 60 s start-to-close and 10 s heartbeat; set explicitly with a 4-attempt retry policy.
+  - OpenAIAgentsPlugin adds sandbox passthrough for openai, agents, mcp, mcp_types; project modules are imported with
+    workflow.unsafe.imports_passed_through().
+  - Model Activity type name is invoke_model_activity (used to count model calls in history).
+Design: activities read the case ID from activity.info().workflow_id, so the tool schema the model sees is just {site}.
+  Activities normalize "St. Louis" to st-louis. httpx.AsyncHTTPTransport(retries=0). 503 and connection errors raise retryable
+  ApplicationError type ServiceUnavailable (LostOrderResponse for the order fault); unknown site / 4xx / 409 are non-retryable
+  with distinct types. 404 record_unavailable/value_missing return status missing (not an error).
+Commands: .venv/bin/pytest tests/workflow -q 8 passed in 110 s (both faults: 4x503+200, attempts 1-5, one Activity ID, 7 model
+  calls in both faulted and clean cases; clean case first-request 200 for all six lookups; exhausted lookup; transient model
+  failure recovered on attempt 3; permanent model failure -> status error; repeats/invalid tool/invalid args bounded;
+  clarification makes no lookups; UnknownSite non-retryable via ActivityEnvironment). Other suites 114 passed.
+Gotchas: the brew `timeout` command is not installed; use Python deadlines. Tests use the Query for polling; the offline path
+  without Queries arrives in S07.
