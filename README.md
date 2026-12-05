@@ -80,13 +80,13 @@ Set these in the environment or in `.env`. The environment wins.
 | `TASK_QUEUE` | `branch-upgrade` | |
 | `WORKFLOW_ID_PREFIX` | `case-` | |
 | `OPENAI_API_KEY` | none | Passed to the Worker only. The web app and telecom API never receive it. |
-| `OPENAI_MODEL` | `gpt-5-mini` | Live mode model. |
+| `OPENAI_MODEL` | `gpt-6-luna` | Live mode model. Must support tool calls and structured outputs. |
 
 ## Model
 
 Rehearsal mode uses a deterministic scripted model (`scripted-rehearsal`) plugged in at the model-call boundary of the same OpenAI Agents SDK runner and Temporal plugin. It makes real tool calls through the same Activities, so the Workflow, retries, approval and orders behave exactly as in live mode.
 
-Live mode uses `OPENAI_MODEL`, default `gpt-5-mini`. The model in use is shown on screen and stored with each case. Whether live mode was exercised in a given build, and with which model ID, is recorded in VERIFICATION-REPORT.md. A passing rehearsal does not establish a passing live demo.
+Live mode uses `OPENAI_MODEL`, default `gpt-6-luna`. OpenAI's model documentation lists it with function calling and structured outputs in the Responses API, and it passed the live acceptance tests (`./scripts/test.sh --live`). `gpt-6.1-terra` also passed and is a reasonable override. `./scripts/start.sh` asks OpenAI whether the key can use the configured model before starting anything, and stops with the specific error if not. The model in use is shown on screen and stored with each case, so an open case keeps its model. The model ID and integration versions of the last live run are recorded in VERIFICATION-REPORT.md. A passing rehearsal does not establish a passing live demo.
 
 ## Pinned versions
 

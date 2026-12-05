@@ -3,12 +3,14 @@ ports and task queue. Temporal is the presenter's and is never started here."""
 
 from __future__ import annotations
 
+import http.server
 import json
 import os
 import signal
 import socket
 import subprocess
 import sys
+import threading
 import time
 import uuid
 from pathlib import Path
@@ -201,8 +203,26 @@ def test_a08_live_without_key_fails_clearly(env):
     assert env.pid("worker") is None and env.pid("web") is None and env.pid("telecom-api") is None
 
 
+class _ModelCheckStub(http.server.BaseHTTPRequestHandler):
+    """Answers start.sh's OpenAI model check so a fake key can start live mode offline."""
+
+    def do_GET(self):  # noqa: N802
+        body = json.dumps({"id": self.path.rsplit("/", 1)[-1], "object": "model"}).encode()
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+
 def test_a08_key_reaches_only_the_worker(tmp_path):
-    e = Env(tmp_path, OPENAI_API_KEY="sk-test-only-worker-sees-this")
+    stub = http.server.ThreadingHTTPServer(("127.0.0.1", 0), _ModelCheckStub)
+    threading.Thread(target=stub.serve_forever, daemon=True).start()
+    e = Env(tmp_path, OPENAI_API_KEY="sk-test-only-worker-sees-this",
+            OPENAI_BASE_URL=f"http://127.0.0.1:{stub.server_address[1]}/v1")
     try:
         r = e.run("start.sh", "--live")
         assert r.returncode == 0, r.stderr
@@ -212,6 +232,7 @@ def test_a08_key_reaches_only_the_worker(tmp_path):
         assert httpx.get(f"{e.web}/health", timeout=5).json()["openai_key_in_env"] is False
     finally:
         e.run("stop.sh")
+        stub.shutdown()
 
 
 def test_a08_scripts_work_from_any_directory(env, tmp_path):

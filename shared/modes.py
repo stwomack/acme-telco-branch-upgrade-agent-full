@@ -19,8 +19,10 @@ MODES = (MODE_LIVE, MODE_REHEARSAL)
 MODE_LABELS = {MODE_LIVE: "Live OpenAI", MODE_REHEARSAL: "Scripted rehearsal"}
 
 REHEARSAL_MODEL_NAME = "scripted-rehearsal"
-# Verified for tool calls in S17; override with OPENAI_MODEL.
-DEFAULT_LIVE_MODEL = "gpt-5-mini"
+# Live default, chosen on 2026-12-05: OpenAI's model docs list gpt-6-luna with
+# function calling and structured outputs in the Responses API, and the A9 live
+# tests passed with it (tests/live). OPENAI_MODEL overrides it.
+DEFAULT_LIVE_MODEL = "gpt-6-luna"
 
 MODE_FILE = "mode.json"
 

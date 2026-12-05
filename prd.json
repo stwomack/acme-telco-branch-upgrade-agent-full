@@ -493,8 +493,8 @@
         "./scripts/stop.sh",
         "./scripts/test.sh --live"
       ],
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Default live model gpt-6-luna. OpenAI's model docs (developers.openai.com/api/docs/models) list it with function calling and structured outputs on the Responses API; gpt-5-mini, the placeholder, is listed as deprecated. Head to head on A9: gpt-6-luna reached the proposal in 6.2 s and 4.1 s, gpt-6.1-terra in 6.2 s and 10.3 s; both passed. OPENAI_MODEL overrides the default. start.sh --live checks Temporal first, then asks GET /v1/models/{model} with the key (never printed): 404 gives 'model X is not available to this key', 401/403 'OpenAI rejected OPENAI_API_KEY', network errors are named; all exit nonzero before launching anything. tests/live (run by test.sh --live, skipped otherwise): main request and a Tulsa-only paraphrase. Each makes valid tool calls with no rejections, all evidence ok, the right proposal, approve gives one order. Latest: test-live-7fe4acf0-1175787dbbff run 01a24801-8572-7d8c-bfdc-5c07b0d0a5e1 ORD-03EA8262; test-live-7fe4acf0-7f53732d4db8 run 01a24801-9dd5-76ed-9c37-f97d9c6ef5e1 ORD-C6A11F98. Two model Activities per case (the model fanned out all lookups in one turn). The key was not found in history, logs, SQLite, web responses or the record. Unavailable model and rejected key are tested. Record: test-results/a09-live.json. Verification: start.sh --live ok, stop.sh ok, test.sh --live 221 passed."
     },
     {
       "id": "S18",

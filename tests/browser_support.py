@@ -39,8 +39,8 @@ class BrowserStack:
 
 
 @contextmanager
-def running_stack(tmp_path_factory, label: str, **extra: str) -> Iterator[BrowserStack]:
-    """Start a rehearsal stack through start.sh with its own data, ports and queue."""
+def running_stack(tmp_path_factory, label: str, mode: str = "rehearsal", **extra: str) -> Iterator[BrowserStack]:
+    """Start a stack through start.sh with its own data, ports and queue. Rehearsal never sees the key."""
     run = uuid.uuid4().hex[:8]
     data_dir = tmp_path_factory.mktemp(label) / f"data-{run}"
     web_port, telecom_port, status_port = free_port(), free_port(), free_port()
@@ -55,9 +55,10 @@ def running_stack(tmp_path_factory, label: str, **extra: str) -> Iterator[Browse
         "START_TIMEOUT": "30",
         **extra,
     }
-    env.pop("OPENAI_API_KEY", None)
+    if mode != "live":
+        env.pop("OPENAI_API_KEY", None)
     s = BrowserStack(data_dir, env, f"http://127.0.0.1:{web_port}", f"http://127.0.0.1:{telecom_port}")
-    started = s.script("start.sh", "--rehearsal")
+    started = s.script("start.sh", f"--{mode}")
     assert started.returncode == 0, started.stderr + started.stdout
     try:
         yield s

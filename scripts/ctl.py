@@ -30,6 +30,7 @@ PYTHON = sys.executable
 START_TIMEOUT = float(os.environ.get("START_TIMEOUT", "25"))
 STOP_TIMEOUT = float(os.environ.get("STOP_TIMEOUT", "20"))
 TEMPORAL_TIMEOUT = float(os.environ.get("TEMPORAL_CHECK_TIMEOUT", "5"))
+OPENAI_CHECK_TIMEOUT = float(os.environ.get("OPENAI_CHECK_TIMEOUT", "10"))
 KEY = "OPENAI_API_KEY"
 
 
@@ -316,6 +317,30 @@ def require_live_config(env: dict[str, str]) -> None:
     model = resolve_model(MODE_LIVE, env)
     if not model:
         raise CtlError("Live OpenAI mode needs a model; set OPENAI_MODEL.")
+    check_openai_model(env, model)
+
+
+def check_openai_model(env: dict[str, str], model: str) -> None:
+    """Ask OpenAI whether this key can use the model. The key is sent, never printed."""
+    import httpx
+
+    base = (env.get("OPENAI_BASE_URL") or "https://api.openai.com/v1").rstrip("/")
+    try:
+        with httpx.Client(timeout=OPENAI_CHECK_TIMEOUT, transport=httpx.HTTPTransport(retries=0)) as http:
+            r = http.get(f"{base}/models/{model}", headers={"Authorization": f"Bearer {env[KEY]}"})
+    except httpx.HTTPError as exc:
+        raise CtlError(f"Live OpenAI mode: cannot reach OpenAI at {base} to check model {model}: {type(exc).__name__}. "
+                       "Check the network, or start offline with ./scripts/start.sh --rehearsal.") from exc
+    if r.status_code == 200:
+        say(f"OpenAI: model {model} is available to this key")
+        return
+    if r.status_code in (401, 403):
+        raise CtlError(f"Live OpenAI mode: OpenAI rejected {KEY} (HTTP {r.status_code}). Check the key in .env or the environment.")
+    if r.status_code == 404:
+        raise CtlError(f"Live OpenAI mode: model {model} is not available to this key (HTTP 404). "
+                       "Set OPENAI_MODEL to a model your account can use, or unset it for the default.")
+    raise CtlError(f"Live OpenAI mode: OpenAI returned HTTP {r.status_code} when checking model {model}. Try again, "
+                   "or start offline with ./scripts/start.sh --rehearsal.")
 
 
 # ---------------------------------------------------------------------------
@@ -329,10 +354,10 @@ def cmd_start(s: Settings, env: dict[str, str], mode: str) -> int:
             f"mode mismatch: the running Worker uses {MODE_LABELS[current]} ({current}) but {MODE_LABELS[mode]} ({mode}) was requested. "
             f"Run ./scripts/stop.sh first, or start with --{current}."
         )
-    if mode == MODE_LIVE:
-        require_live_config(env)
     version = check_temporal(s)
     say(f"Temporal: reachable at {s.temporal_address}, Namespace {s.temporal_namespace} (server {version})")
+    if mode == MODE_LIVE:
+        require_live_config(env)
     s.data_dir.mkdir(parents=True, exist_ok=True)
     write_mode(s.data_dir, mode)
     say(f"mode: {MODE_LABELS[mode]}, model {resolve_model(mode, env)}, task queue {s.task_queue}, data {s.data_dir}")
