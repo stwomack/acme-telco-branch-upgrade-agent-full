@@ -16,3 +16,18 @@ Release notes read for temporalio-openai-agents 2.0.0. Relevant breaking changes
 Commands: ./scripts/setup.sh (fresh, 30 s) PASS; ./scripts/setup.sh (rerun, from /tmp and repo root) PASS; .venv/bin/pytest tests/unit -q 8 passed;
   make setup PASS; missing-prerequisite paths (bad PYTHON, missing lock) print actionable errors and exit 1.
 Gotchas: system python3 is 3.14.2; setup prefers 3.13. progress.txt was deleted in the working tree at loop start; restored from HEAD.
+
+## 2026-12-05 S02 Telecom API: fixtures, inventory endpoints and lookup faults: PASS
+Changed: shared/fixtures.py (single fixture file), shared/constants.py (lookups, headers, fault names, error codes),
+  services/telecom/store.py, services/telecom/app.py, services/telecom/__main__.py, tests/telecom/test_inventory.py (21 tests).
+Design: faults are registered per case with PUT /cases/{case_id}/faults (the web app will call this when it opens a case, S08).
+  A case with no registration gets the default (St. Louis current-speed fault on, Tulsa off, lost order response off).
+  Each lookup request increments the (case, site, lookup) counter and inserts an attempt row in one BEGIN IMMEDIATE transaction,
+  then answers 503 for requests 1 to 4 when the fault applies, else 200 with value, unit and (for current speed) service_id.
+  503 responses carry Retry-After: 0. Unknown site is 404 unknown_site (permanent). Test-only switches make a record 404
+  record_unavailable or value_missing and are refused with 400 unless TELECOM_ENABLE_TEST_SWITCHES=1.
+  Attempt log: GET /cases/{case_id}/inventory-attempts, served by the telecom API alone, so it works with the Worker down.
+Commands: .venv/bin/pytest tests/telecom/test_inventory.py -q 21 passed (includes a real subprocess on a free loopback port,
+  persistence across store reopen, and 10 concurrent requests keeping counter and log consistent). tests/unit still 8 passed.
+Gotchas: S06 must map 404 record_unavailable/value_missing to a missing value for the decision engine and unknown_site to a
+  non-retryable ApplicationError; only 503 is retryable.

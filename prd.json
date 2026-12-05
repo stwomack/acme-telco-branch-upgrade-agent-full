@@ -70,8 +70,8 @@
       "verification": [
         ".venv/bin/pytest tests/telecom/test_inventory.py -q"
       ],
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "shared/fixtures.py holds the sites (st-louis SVC-STL-40917, tulsa SVC-TUL-52803). shared/constants.py holds lookup names, headers X-Case-Id/X-Activity-Id/X-Activity-Attempt, fault names and error codes. services/telecom: store.py (SQLite telecom.sqlite3 under DATA_DIR, counter+attempt row in one BEGIN IMMEDIATE txn), app.py (FastAPI), __main__.py (python -m services.telecom, binds BIND_HOST:TELECOM_API_PORT). Endpoints: GET /inventory/sites/{site}/{current-service-speed|circuit-capacity|router-capacity}, PUT/GET /cases/{id}/faults, GET /cases/{id}/inventory-attempts, GET /health. Unregistered case uses default faults (St. Louis on). Unknown site 404 unknown_site; test switches (unavailable_current_speed, missing_capacity 'site:lookup') return 404 record_unavailable/value_missing and require TELECOM_ENABLE_TEST_SWITCHES=1."
     },
     {
       "id": "S03",
