@@ -112,3 +112,24 @@ Commands: .venv/bin/pytest tests/workflow -q 8 passed in 110 s (both faults: 4x5
   clarification makes no lookups; UnknownSite non-retryable via ActivityEnvironment). Other suites 114 passed.
 Gotchas: the brew `timeout` command is not installed; use Python deadlines. Tests use the Query for polling; the offline path
   without Queries arrives in S07.
+
+## 2026-12-05 S07 Approval Signal bound to the proposal and the offline projection: PASS
+Temporal check: localhost:7233 default answered.
+Changed: app/store.py (cases + signal_receipts SQLite, web.sqlite3), app/cases.py (send_decision, case_view), app/main.py
+  (POST /internal/cases/{id}/state, GET /api/cases/{id}, POST /api/cases/{id}/decision), worker/activities.py (publish_case_state),
+  worker/workflow.py (publish on every _set, decision rules, drain ignored decisions at finish), worker/agent.py (on_result callback),
+  worker/runtime.py (registers publish_case_state). tests/support.py (shared fixtures incl. in-thread web app), tests/approval (9 tests).
+Design: the Workflow appends each Signal to a queue; while awaiting approval it applies the first decision whose proposal_id equals the
+  current proposal and whose decision is approve or reject. Everything else is kept in ignored_decisions with a reason. Orders are
+  submitted only after an applied approve. Publishing is workflow.start_activity (not awaited) so a down web app never blocks business
+  steps; seq makes out-of-order or replayed publishes harmless (apply_state keeps only higher seq). Before completing, the Workflow waits
+  up to 20 s for outstanding publishes. A 404 from the web app (case not created there) is non-retryable, so cases started directly by
+  tests do not wait. Signal receipts: begin_decision inserts 'sending' keyed case:proposal before the Signal, mark_sent after; a crash
+  between them leaves 'sending' and the retry resends the same decision_id, which the Workflow ignores as already applied.
+Commands: .venv/bin/pytest tests/approval -q 9 passed in 10 s (duplicates/conflicts/wrong proposal ignored with one order; double click via
+  web app gives one receipt and conflicting reject refused; reject zero orders; Tulsa 1 Gbps and St. Louis 2 Gbps blocked with no
+  awaiting_approval publish in history; zero order attempts while awaiting; Worker stopped -> approve -> reload shows "Approval received by
+  Temporal" and 0 orders, zero order attempts, restart -> same run ID, one order; crash before receipt save -> resend -> one order; stale
+  seq ignored). Regression: tests/workflow + other suites 122 passed.
+Gotchas: the offline test stops the Worker gracefully; the SIGKILL crash path comes in S11. When the Worker is down, Queries would hang,
+  so tests poll the projection, never the Workflow.

@@ -49,6 +49,17 @@ ORDER_RETRY = RetryPolicy(
 ORDER_START_TO_CLOSE = timedelta(seconds=10)
 ORDER_SCHEDULE_TO_CLOSE = timedelta(seconds=90)
 
+# Publishing to the web app is best effort per state, retried until it lands or the budget ends.
+PUBLISH_RETRY = RetryPolicy(
+    initial_interval=timedelta(seconds=1),
+    backoff_coefficient=2.0,
+    maximum_interval=timedelta(seconds=10),
+    non_retryable_error_types=acts.NON_RETRYABLE_TYPES,
+)
+PUBLISH_START_TO_CLOSE = timedelta(seconds=5)
+PUBLISH_SCHEDULE_TO_CLOSE = timedelta(minutes=10)
+FINAL_PUBLISH_WAIT = timedelta(seconds=20)
+
 REGISTER_RETRY = RetryPolicy(
     initial_interval=timedelta(seconds=1),
     backoff_coefficient=2.0,
@@ -87,12 +98,27 @@ class BranchUpgradeCase:
         self._state: dict[str, Any] = {k: None for k in c.STATE_KEYS}
         self._state.update(seq=0, status=c.STATUS_STARTING, orders=[], ignored_decisions=[], model_calls=0)
         self._pending: list[dict] = []
+        self._publishes: list[Any] = []
 
     # -- state ----------------------------------------------------------------
 
     def _set(self, **changes: Any) -> None:
+        """Change state and publish it. Each publish carries a higher seq, so the
+        web app keeps only the newest state even if publishes land out of order."""
         self._state.update(changes)
         self._state["seq"] += 1
+        handle = workflow.start_activity(
+            acts.publish_case_state,
+            dict(self._state),
+            start_to_close_timeout=PUBLISH_START_TO_CLOSE,
+            schedule_to_close_timeout=PUBLISH_SCHEDULE_TO_CLOSE,
+            retry_policy=PUBLISH_RETRY,
+        )
+        handle.add_done_callback(_consume_result)
+        self._publishes = [h for h in self._publishes if not h.done()] + [handle]
+
+    def _on_tool_result(self, result: dict) -> None:
+        self._set(evidence=[*(self._state["evidence"] or []), result])
 
     @workflow.query(name=c.QUERY_CASE_STATE)
     def get_case_state(self) -> dict:
@@ -152,9 +178,10 @@ class BranchUpgradeCase:
                 inventory_tools(),
                 model=inp.get("model"),
                 test_behaviors=test_behaviors,
+                on_result=self._on_tool_result,
             )
         except (AgentsWorkflowError, ActivityError, ApplicationError, AgentsException) as exc:
-            return self._finish(c.STATUS_ERROR, f"The agent could not finish: {_failure_reason(exc)}")
+            return await self._finish(c.STATUS_ERROR, f"The agent could not finish: {_failure_reason(exc)}")
 
         ledger = outcome.ledger
         self._set(
@@ -166,14 +193,14 @@ class BranchUpgradeCase:
             model_calls=outcome.model_calls,
         )
         if outcome.status == "error":
-            return self._finish(c.STATUS_ERROR, outcome.error or "The agent stopped.")
+            return await self._finish(c.STATUS_ERROR, outcome.error or "The agent stopped.")
         if outcome.status == "clarification":
-            return self._finish(c.STATUS_NEEDS_CLARIFICATION, outcome.check["clarification"])
+            return await self._finish(c.STATUS_NEEDS_CLARIFICATION, outcome.check["clarification"])
 
         result = evaluate(case_id, outcome.check["sites"], outcome.check["requested_mbps"], ledger["results"])
         self._set(decisions=result["decisions"], proposal=result["proposal"])
         if result["proposal"] is None:
-            return self._finish(c.STATUS_BLOCKED, " ".join(result["reasons"]))
+            return await self._finish(c.STATUS_BLOCKED, " ".join(result["reasons"]))
 
         self._set(status=c.STATUS_AWAITING_APPROVAL)
         decision = None
@@ -183,7 +210,7 @@ class BranchUpgradeCase:
         self._set(decision={**decision, "applied": True})
 
         if decision["decision"] == c.DECISION_REJECT:
-            return self._finish(c.STATUS_REJECTED, "The service representative rejected the proposal. No orders were submitted.")
+            return await self._finish(c.STATUS_REJECTED, "The service representative rejected the proposal. No orders were submitted.")
 
         self._set(status=c.STATUS_SUBMITTING)
         proposal = self._state["proposal"]
@@ -199,11 +226,27 @@ class BranchUpgradeCase:
                 )
             except ActivityError as exc:
                 self._set(orders=orders)
-                return self._finish(c.STATUS_ERROR, f"Order submission for {line['site_name']} failed: {_failure_reason(exc)}")
+                return await self._finish(c.STATUS_ERROR, f"Order submission for {line['site_name']} failed: {_failure_reason(exc)}")
             orders.append(receipt)
             self._set(orders=list(orders))
-        return self._finish(c.STATUS_COMPLETED, f"Submitted {len(orders)} order(s).")
+        return await self._finish(c.STATUS_COMPLETED, f"Submitted {len(orders)} order(s).")
 
-    def _finish(self, status: str, reason: str) -> dict:
+    async def _finish(self, status: str, reason: str) -> dict:
+        while self._pending:
+            d = self._pending.pop(0)
+            self._state["ignored_decisions"].append({**d, "ignored_because": "the case no longer accepts decisions"})
         self._set(status=status, reason=reason)
+        try:
+            await workflow.wait_condition(lambda: all(h.done() for h in self._publishes), timeout=FINAL_PUBLISH_WAIT)
+        except TimeoutError:
+            workflow.logger.warning("final state publish did not land within %s", FINAL_PUBLISH_WAIT)
         return dict(self._state)
+
+
+def _consume_result(handle: Any) -> None:
+    """Retrieve a finished publish's outcome so a failure is logged, not raised."""
+    if handle.cancelled():
+        return
+    exc = handle.exception()
+    if exc is not None:
+        workflow.logger.warning("publish_case_state failed: %s", exc)

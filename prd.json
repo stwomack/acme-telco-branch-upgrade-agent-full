@@ -219,8 +219,8 @@
       "verification": [
         ".venv/bin/pytest tests/approval -q"
       ],
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "Signal submit_decision {proposal_id, decision, decision_id}; Workflow queues Signals and applies the first valid decision for the current proposal, recording the rest in ignored_decisions with a reason. Workflow publishes every state change (seq increments) through publish_case_state Activity (started without awaiting, retry 1 s x2 cap 10 s, 10 min budget, waits up to 20 s for outstanding publishes before completing) to POST /internal/cases/{id}/state; tool results publish as they arrive. app/store.py CaseStore (cases projection keeps highest seq, signal_receipts sending->sent, UNIQUE per case+proposal). app/cases.py send_decision (intent row, Signal, mark sent; conflicting decisions refused) and case_view (decision_status none|sending|queued|processed, label 'Approval received by Temporal' when queued). app/main.py minimal FastAPI. Test fixtures moved to tests/support.py."
     },
     {
       "id": "S08",

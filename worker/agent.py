@@ -9,6 +9,7 @@ results that the decision engine reads, and bounds what the model may do.
 from __future__ import annotations
 
 import json
+from collections.abc import Callable
 from dataclasses import dataclass, field
 from typing import Any, Literal
 
@@ -159,7 +160,7 @@ def parse_tool_output(tool: str, site: str, output: Any) -> dict:
     return result
 
 
-def guarded_tool(inner: FunctionTool, ledger: ToolLedger) -> FunctionTool:
+def guarded_tool(inner: FunctionTool, ledger: ToolLedger, on_result: Callable[[dict], None] | None = None) -> FunctionTool:
     """Wrap an inventory tool so arguments are validated, repeats are bounded
     and every result lands in the ledger. The wrapper itself does no I/O."""
     tool = inner.name
@@ -207,6 +208,8 @@ def guarded_tool(inner: FunctionTool, ledger: ToolLedger) -> FunctionTool:
             }
         ledger.results.append(result)
         call["outcome"] = result["status"]
+        if on_result is not None:
+            on_result(result)
         return _tool_text(result)
 
     return FunctionTool(
@@ -303,10 +306,11 @@ async def run_agent(
     model: str | Model | None = None,
     test_behaviors: dict | None = None,
     max_turns: int = MAX_TURNS,
+    on_result: Callable[[dict], None] | None = None,
 ) -> AgentOutcome:
     """Run the agent once and validate its interpretation in plain code."""
     ledger = ToolLedger()
-    tools = [guarded_tool(t, ledger) for t in inner_tools]
+    tools = [guarded_tool(t, ledger, on_result) for t in inner_tools]
     agent = build_agent(tools, model=model, test_behaviors=test_behaviors)
     try:
         result = await Runner.run(agent, input=request_text, run_config=run_config(), max_turns=max_turns)

@@ -9,7 +9,7 @@ import pytest
 from temporalio.exceptions import ApplicationError
 from temporalio.testing import ActivityEnvironment
 
-from tests.workflow.conftest import (
+from tests.support import (
     NO_FAULTS,
     history_activities,
     start_case,

@@ -30,7 +30,7 @@ MODEL_PARAMS = ModelActivityParameters(
     retry_policy=MODEL_RETRY,
 )
 
-WORKER_ACTIVITIES = [*acts.INVENTORY_ACTIVITIES, acts.register_case, acts.submit_order]
+WORKER_ACTIVITIES = [*acts.INVENTORY_ACTIVITIES, acts.register_case, acts.submit_order, acts.publish_case_state]
 
 
 def build_plugin(mode: str) -> OpenAIAgentsPlugin:

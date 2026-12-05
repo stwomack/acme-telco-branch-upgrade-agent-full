@@ -39,6 +39,10 @@ ERR_LOST_ORDER_RESPONSE = "LostOrderResponse"
 HTTP_TIMEOUT = httpx.Timeout(4.0, connect=2.0)
 
 
+def web_app_url() -> str:
+    return os.environ.get("WEB_APP_URL") or load_settings().web_url
+
+
 def telecom_api_url() -> str:
     return os.environ.get("TELECOM_API_URL") or load_settings().telecom_api_url
 
@@ -153,3 +157,23 @@ async def submit_order(order: dict) -> dict:
     if 400 <= resp.status_code < 500:
         raise ApplicationError(f"order refused: HTTP {resp.status_code} {body}", type=ERR_INVALID_REQUEST, non_retryable=True)
     raise ApplicationError(f"HTTP {resp.status_code} submitting order", type=ERR_SERVICE_UNAVAILABLE)
+
+
+@activity.defn
+async def publish_case_state(state: dict) -> dict:
+    """Post the Workflow's latest state to the web app's cases projection.
+
+    A 404 means the web app has no record of this case (for example a case
+    started outside the web app); that is permanent and not retried.
+    """
+    case_id = state.get("case_id") or activity.info().workflow_id
+    try:
+        async with httpx.AsyncClient(base_url=web_app_url(), timeout=HTTP_TIMEOUT, transport=httpx.AsyncHTTPTransport(retries=0)) as http:
+            resp = await http.post(f"/internal/cases/{case_id}/state", json=state)
+    except httpx.TransportError as exc:
+        raise ApplicationError(f"web app unreachable: {exc!r}", type=ERR_SERVICE_UNAVAILABLE) from exc
+    if resp.status_code == 200:
+        return _json(resp)
+    if resp.status_code in (404, 422):
+        raise ApplicationError(f"web app refused state: HTTP {resp.status_code}", type=ERR_INVALID_REQUEST, non_retryable=True)
+    raise ApplicationError(f"HTTP {resp.status_code} from web app", type=ERR_SERVICE_UNAVAILABLE)
