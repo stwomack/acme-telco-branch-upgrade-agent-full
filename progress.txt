@@ -246,3 +246,9 @@ Gotchas: an early manual check of mine mis-quoted env vars and briefly ran the s
 - Found while measuring: status.sh piped to head raised BrokenPipeError. ctl.py main now restores default SIGPIPE handling.
 - Verification: test -s VERIFICATION-REPORT.md ok; ./scripts/check-style.sh clean (101 files).
 - Next: step 8 of PROMPT.md, the final ./scripts/test.sh run and the report's Final run section.
+
+## Final verification (2026-12-05)
+- All 18 stories in prd.json have passes true.
+- ./scripts/test.sh (run 1dd58fed): 216 passed, 5 skipped (live A9 tests, which need --live), 0 failed, 511.5 s, exit 0.
+- ./scripts/test.sh --live earlier the same day: 221 passed.
+- VERIFICATION-REPORT.md updated with the final run and checked against it. check-style clean.

@@ -10,7 +10,7 @@ Results for telecom-branch-upgrade-agent as built and tested on 2026-12-05. Ever
 | --- | --- |
 | Acceptance tests A1 to A15 | All 15 pass. None failed, none blocked. |
 | Full suite, rehearsal plus live (`./scripts/test.sh --live`) | 221 passed, 0 failed, 531.8 s |
-| Final suite run (`./scripts/test.sh`) | See [Final run](#final-run) |
+| Final suite run (`./scripts/test.sh`) | 216 passed, 5 skipped (the live A9 tests, which need `--live`), 0 failed, 511.5 s |
 | Live OpenAI (A9) | Pass with `gpt-6-luna` (the default). `gpt-6.1-terra` also passed the two A9 cases. |
 | Style check (`./scripts/check-style.sh`) | Clean |
 
@@ -163,4 +163,14 @@ Comparison limits: the reference content is the travel demo, so the comparison c
 
 ## Final run
 
-To be completed by the last `./scripts/test.sh` run.
+The last `./scripts/test.sh` of the build, run 2026-12-05 with all stories complete:
+
+| Item | Value |
+| --- | --- |
+| Run ID, task queue, Workflow ID prefix | `1dd58fed`, `test-run-1dd58fed`, `test-run-1dd58fed-` |
+| Temporal | reachable, server 1.32.2 |
+| Result | 216 passed, 5 skipped, 0 failed in 511.5 s; `test.sh: passed`, exit 0 |
+| Skipped | the five tests in `tests/live/test_a09_live.py`, which run only with `./scripts/test.sh --live` |
+| Live suite | `./scripts/test.sh --live` earlier the same day: 221 passed, 0 failed, 531.8 s |
+
+The A10 and A13 tests rewrote their records under `test-results/` during this run. The values in this report come from the copies committed under `verification/`, recorded by earlier passing runs of the same tests on the same day.
