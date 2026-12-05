@@ -1,0 +1,527 @@
+{
+  "project": "telecom-branch-upgrade-agent",
+  "description": "Local, presenter-ready durable AI agent demo built on Temporal and the OpenAI Agents SDK. A fictional service representative asks the agent to upgrade two fictional branches to 1 Gbps. The agent gathers evidence through three inventory tools, proposes eligible orders, waits for approval, and submits through a Worker crash at the approval wait, lookup faults and a lost order response without duplicate orders.",
+  "sourceDocs": [
+    "BUILD-BRIEF.md",
+    "BRIEF-CHANGES.md",
+    "CLAUDE.md"
+  ],
+  "prerequisites": [
+    "A Temporal Service is already running at the configured address for every story from S06 onward. The presenter owns it. For local development, temporal server start-dev --db-filename <file>.",
+    "OPENAI_API_KEY is present in the environment only for S17. Without it S17 is recorded as BLOCKED.",
+    "Network access for setup, the Playwright browser download and cloning the canonical UI repository."
+  ],
+  "rules": [
+    "Pick the lowest priority story with passes false whose dependsOn stories all pass.",
+    "Set passes true only after every verification command has run and passed in this iteration.",
+    "Record blocked items in progress.txt with the exact command and error. Never mark a blocked story as passing."
+  ],
+  "userStories": [
+    {
+      "id": "S01",
+      "priority": 1,
+      "title": "Scaffold, locked dependencies, setup script and configuration",
+      "description": "Create the repository layout, pinned and locked dependencies, the setup script, the configuration module and the Makefile skeleton. No Docker.",
+      "dependsOn": [],
+      "briefRefs": [
+        "Application and implementation",
+        "Commands Codex must deliver: setup.sh",
+        "BRIEF-CHANGES 1, 4, 6"
+      ],
+      "acceptanceCriteria": [
+        "Layout contains app/ for the web app and static UI, worker/, services/telecom/, shared/ for fixtures, constants and configuration, tests/, scripts/, Makefile, .env.example, .gitignore, README.md and the dependency files.",
+        "scripts/setup.sh creates a project-local .venv, installs locked dependencies, provisions the Playwright browser, is safe to run twice and prints an actionable error when a prerequisite is missing.",
+        "Python version support is documented. The temporalio-openai-agents package requires Python 3.11 or later and Temporal Python SDK 1.36.0 or later.",
+        "Versions of temporalio, temporalio-openai-agents, the OpenAI Agents SDK and every other dependency are pinned after checking current releases and the release notes of the integration, and they are listed in README.md.",
+        "The configuration module reads TEMPORAL_ADDRESS (default localhost:7233), TEMPORAL_NAMESPACE (default default), TEMPORAL_UI_BASE_URL (default http://localhost:8233), a data directory, and the three local ports. Local services bind to 127.0.0.1 by default. Unit tests cover defaults and overrides.",
+        ".env.example holds placeholders only, including OPENAI_API_KEY and OPENAI_MODEL. .gitignore excludes .venv, data directories, logs, .env and .style-denylist.",
+        "The Makefile has a setup target that calls scripts/setup.sh."
+      ],
+      "verification": [
+        "./scripts/setup.sh",
+        "./scripts/setup.sh",
+        ".venv/bin/pytest tests/unit -q"
+      ],
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "S02",
+      "priority": 2,
+      "title": "Telecom API: fixtures, inventory endpoints and lookup faults",
+      "description": "Implement the telecom API process with the three read-only inventory endpoints over the fictional fixtures, per-case lookup faults and an independent attempt log.",
+      "dependsOn": [
+        "S01"
+      ],
+      "briefRefs": [
+        "Product behavior 2 and 7",
+        "Lookup retries",
+        "Visibility",
+        "A11, A12"
+      ],
+      "acceptanceCriteria": [
+        "Fixtures live in one file: St. Louis 50 subscribed, 1000 circuit, 2000 router; Tulsa 50 subscribed, 1000 circuit, 100 router; each with a service identifier.",
+        "The telecom API is its own process under services/telecom, bound to loopback. Endpoints for current service speed, circuit capacity and router capacity are real HTTP calls returning value and unit.",
+        "Per-case faults for St. Louis current service speed and Tulsa router capacity each return HTTP 503 on the first four requests for that case, site and lookup, then HTTP 200 with the fixture value on request five. Default is the St. Louis fault. Both or neither can be selected.",
+        "Counters and attempt rows persist atomically in the telecom API's own SQLite file under the data directory, keyed by case, site and lookup. A new case starts at zero. With the fault off, request one returns 200.",
+        "Requests carry case ID, Activity ID and SDK attempt number as headers. The attempt log API returns timestamp, those identifiers, lookup and HTTP status, and works whether or not the Worker is running.",
+        "An unknown site returns a permanent error that is not a 503. A test-only per-case switch makes a site's current-speed record unavailable, and another makes a capacity value missing."
+      ],
+      "verification": [
+        ".venv/bin/pytest tests/telecom/test_inventory.py -q"
+      ],
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "S03",
+      "priority": 3,
+      "title": "Telecom API: order endpoint with idempotent submission and lost-response injection",
+      "description": "Add the order endpoint to the telecom API with a uniqueness constraint, replay of existing receipts, conflict detection and the lost order response fault.",
+      "dependsOn": [
+        "S02"
+      ],
+      "briefRefs": [
+        "Product behavior 5",
+        "Order service",
+        "Visibility",
+        "A3"
+      ],
+      "acceptanceCriteria": [
+        "The order endpoint is a real local HTTP endpoint served by the telecom API process, separate from the Worker.",
+        "A database uniqueness constraint covers the stable case, site and proposal key. A repeat with identical contents returns the original receipt. A repeat with different contents returns an error.",
+        "With lost order response enabled for a case, the first submission for that case and site commits the order and then returns a retryable error once. The next submission returns the existing receipt. The fault is scoped to the case and is off by default.",
+        "The order and the first-attempt fault state change in one transaction.",
+        "Attempts and orders are stored separately. Each attempt row has case ID, attempt number, order key, outcome, receipt and timestamp.",
+        "With the fault off, one successful submission produces one order."
+      ],
+      "verification": [
+        ".venv/bin/pytest tests/telecom/test_orders.py -q"
+      ],
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "S04",
+      "priority": 4,
+      "title": "Decision engine in plain code",
+      "description": "Implement per-site outcomes, unit conversion and proposal construction as pure functions bound to structured evidence.",
+      "dependsOn": [
+        "S01"
+      ],
+      "briefRefs": [
+        "Product behavior 3",
+        "A5, A6, A11"
+      ],
+      "acceptanceCriteria": [
+        "Outcomes per site: unknown when current speed is missing, already at requested speed when equal, downgrade outside the request when lower, blocked with the limiting component when either capacity is below target, eligible when both meet or exceed target.",
+        "An upgrade needs verified values for both capacity limits. Missing capacity blocks with unknown evidence, not eligibility.",
+        "Speeds display with units. Mbps and Gbps convert correctly, including 1 Gbps equals 1000 Mbps.",
+        "The proposal and receipt carry the existing service identifier and the old and new speeds. Order contents come only from evidence.",
+        "If no site needs and qualifies for an upgrade, the result lists reasons and zero orders.",
+        "Table-driven tests cover the featured request, Tulsa at 1 Gbps, St. Louis at 2 Gbps, Tulsa at 100 Mbps, St. Louis at 50 Mbps, below 50 Mbps and missing current speed."
+      ],
+      "verification": [
+        ".venv/bin/pytest tests/decision -q"
+      ],
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "S05",
+      "priority": 5,
+      "title": "Agent definition, tools and the deterministic rehearsal model provider",
+      "description": "Define the OpenAI Agents SDK agent, validate its interpretation of the request in plain code, and build the scripted model provider used in rehearsal and tests.",
+      "dependsOn": [
+        "S04"
+      ],
+      "briefRefs": [
+        "Product behavior 1 and 6",
+        "OpenAI Agents SDK integration",
+        "BRIEF-CHANGES 1, 5",
+        "A6, A7"
+      ],
+      "acceptanceCriteria": [
+        "An agents.Agent exposes the three inventory tools get_current_service_speed, get_circuit_capacity and get_router_capacity. It has no ordering or approval tool.",
+        "The agent returns a structured interpretation of the sites and the requested speed with its unit. Plain code validates it against the supported sites and a positive speed. Missing sites, missing speed or unsupported sites produce a clarification result and the run never proceeds to a proposal.",
+        "The scripted provider implements the OpenAI Agents SDK model interface so it can be passed to the plugin as model_provider. It first reuses anything useful in temporalio.openai_agents.testing. It interprets the featured request, a paraphrase, single-site and two-site requests, and Mbps and Gbps, and it echoes the interpreted sites and speed.",
+        "The scripted provider produces scripted tool calls and consumes the real tool results. It has test-only behaviors, not selectable from the presenter UI: a transient failure on the first N model calls, a repeated tool choice, an invalid tool name and invalid arguments.",
+        "Repeated tool choices are bounded, invalid names and arguments are rejected, and exhausted failures surface a visible reason.",
+        "Rehearsal needs no OpenAI key and makes no external model or tracing traffic after dependency setup. A test asserts that no connection to an OpenAI host is attempted.",
+        "Unit tests run the agent outside Temporal with stub tools. The Temporal path is covered in S06."
+      ],
+      "verification": [
+        ".venv/bin/pytest tests/model -q"
+      ],
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "S06",
+      "priority": 6,
+      "title": "Case Workflow, Activities, plugin wiring and retry policies",
+      "description": "Implement one Workflow per case that runs the agent through the OpenAI Agents plugin, with inventory tools as Activities, order submission as an Activity and explicit timeouts and retry policies.",
+      "dependsOn": [
+        "S02",
+        "S03",
+        "S04",
+        "S05"
+      ],
+      "briefRefs": [
+        "Workflow",
+        "Lookup retries",
+        "OpenAI Agents SDK integration",
+        "OpenAI configuration",
+        "BRIEF-CHANGES 1",
+        "A7, A12"
+      ],
+      "acceptanceCriteria": [
+        "OpenAIAgentsPlugin is registered on the Client used to build the Worker and on the Client the application uses to start Workflows. The three inventory Activities are exposed with activity_as_tool and registered with the Worker.",
+        "The Workflow creates an agents.Agent and calls await Runner.run. Its input carries the request text, the mode, the model name resolved outside Workflow code and the per-case fault choices. A stable case ID is the Workflow ID.",
+        "The Workflow state holds the accepted request, the interpretation, the evidence, the proposal and the decision.",
+        "Each inventory read makes one HTTP request per Activity attempt with HTTP client retries disabled. A 503 becomes a retryable Activity failure. Permanent input errors are non-retryable and distinguishable from transient failures.",
+        "Inventory reads use maximum attempts 6, initial interval 3 seconds, backoff coefficient 2, maximum interval 10 seconds, an explicit per-attempt start-to-close timeout and an overall budget sufficient for the retries. Confirm in the installed package how activity_as_tool takes these options, or adopt and test a documented fallback, and record which in progress.txt.",
+        "The model Activity has explicit timeouts and a bounded retry policy through ModelActivityParameters. A transient model failure recovers within that budget.",
+        "Each request to the telecom API carries the case ID, the Activity ID and activity.info().attempt.",
+        "Confirm what Runner.run does when a tool Activity exhausts its retries. The Workflow records the exhausted lookup, finishes with a visible reason and zero orders however the model reacts, and a test proves it.",
+        "The proposal is built by the decision engine from recorded tool results, never from model prose.",
+        "A temporary service failure is retried inside the same tool Activity with no new model decision. A test shows the model Activity count is unchanged by retries.",
+        "An integration test against the Temporal Service at the configured address, using a unique task queue and Workflow ID prefix, shows for both faults selected four 503s then one 200, attempts 1 to 5 under one Activity ID, correct evidence, and first-request success for lookups with faults off."
+      ],
+      "verification": [
+        ".venv/bin/pytest tests/workflow -q"
+      ],
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "S07",
+      "priority": 7,
+      "title": "Approval Signal bound to the proposal and the offline projection",
+      "description": "Bind approve and reject decisions to a case and proposal, and make the browser path work while the Worker is down without Queries.",
+      "dependsOn": [
+        "S06"
+      ],
+      "briefRefs": [
+        "Product behavior 4",
+        "Offline approval",
+        "A2, A4, A5"
+      ],
+      "acceptanceCriteria": [
+        "The decision Signal carries the proposal ID. The Workflow applies the first valid decision for that proposal and ignores duplicates, later conflicting decisions and decisions for other proposals.",
+        "Rejection and all-sites-blocked outcomes produce zero orders. An all-sites-blocked case finishes without asking for approval.",
+        "Order submission is an Activity under Workflow control, called only after an approved decision for the current proposal.",
+        "The Workflow publishes its complete proposal and each state change so the web app's cases table holds the last published state. One workable way is a publish Activity that posts to the web app. Whatever the mechanism, it works with no Query.",
+        "The cases table also stores a receipt for each successfully sent Signal. Repeated sends are safe across a failure between sending the Signal and saving the receipt.",
+        "The browser shows the decision as processed only after the Workflow has handled it. Receipt of the Signal alone shows as queued.",
+        "Stale projections are ignored, and reloading while the Worker is stopped still works without Queries."
+      ],
+      "verification": [
+        ".venv/bin/pytest tests/approval -q"
+      ],
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "S08",
+      "priority": 8,
+      "title": "Web app, case lifecycle and CONTRACT.md",
+      "description": "Implement the HTTP application that starts cases, sends decisions, serves case status and the attempt logs, and write CONTRACT.md.",
+      "dependsOn": [
+        "S07"
+      ],
+      "briefRefs": [
+        "Application and implementation: Presenter screen, Workflow",
+        "Temporal is presenter-managed",
+        "BRIEF-CHANGES 3, 9",
+        "A4, A15"
+      ],
+      "acceptanceCriteria": [
+        "Case creation takes a submission token so a double click or retried browser request finds the same case. The case address survives refresh.",
+        "Endpoints cover start case, case status, send decision, attempt log passthrough from the telecom API, Worker status and the Temporal Web UI link built from TEMPORAL_UI_BASE_URL, the Namespace and the Workflow ID.",
+        "The web app drives the Workflow by string names, imports nothing from the worker package, and never has OPENAI_API_KEY in its environment.",
+        "The web app resolves the model name from configuration, outside Workflow code, and passes it in the Workflow input.",
+        "CONTRACT.md lists workflow type, task queue, Signal and Query names and payload shapes with snake_case plain JSON keys, and a tool behavior table.",
+        "A4 is covered at the HTTP level: a double submit gives one case and duplicate or conflicting decisions apply once. A15 passes."
+      ],
+      "verification": [
+        ".venv/bin/pytest tests/app tests/contract -q"
+      ],
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "S09",
+      "priority": 9,
+      "title": "Process lifecycle scripts and Makefile targets",
+      "description": "Write the start, stop, status, per-component and Worker scripts with process identity handling, and the Makefile wrappers.",
+      "dependsOn": [
+        "S08"
+      ],
+      "briefRefs": [
+        "Commands Codex must deliver",
+        "Agent crash at approval",
+        "Storage",
+        "BRIEF-CHANGES 2, 6, 9",
+        "A8, A14"
+      ],
+      "acceptanceCriteria": [
+        "start.sh and start.sh --live use Live OpenAI. start.sh --rehearsal uses the scripted provider. Each checks the configured Temporal endpoint and Namespace, seeds missing fixtures, starts the telecom API, the Worker and the web app, waits for readiness with bounded timeouts, and prints the app and Temporal Web UI URLs.",
+        "An unreachable Temporal Service gives an address-specific error and a nonzero exit, and no script launches anything on that address. Live mode without OPENAI_API_KEY or model configuration fails with a clear message. The key reaches only the Worker process.",
+        "A repeated start in the same mode preserves cases. A start in a different mode while a Worker runs reports a mismatch. The selected mode is persisted so worker-start.sh after a crash uses the same provider, configuration and task queue.",
+        "stop.sh stops all three processes gracefully and preserves state. web-start.sh, web-stop.sh, telecom-api-start.sh, telecom-api-stop.sh, worker-start.sh and worker-stop.sh work independently and are safe to repeat.",
+        "Each process has its own log and a recorded process identity. Identity is verified before signaling. Stale PID files and occupied ports are handled. A failed start names the component and cleans up only what that invocation started.",
+        "worker-crash.sh verifies the Worker's identity, sends SIGKILL, confirms it is down, prints the restart command and takes no timing options.",
+        "status.sh shows process state, URLs, Temporal connectivity, mode, Worker availability and active case IDs, and works with the Worker down.",
+        "Makefile targets setup, up, rehearsal, down, status, test, reset, worker-start, worker-stop and worker-crash call the matching scripts and return their exit codes. A14 passes."
+      ],
+      "verification": [
+        ".venv/bin/pytest tests/scripts -q",
+        ".venv/bin/pytest tests/make -q -k test_a14_"
+      ],
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "S10",
+      "priority": 10,
+      "title": "Presenter UI adapted from the canonical frontend",
+      "description": "Build the single-page presenter screen from the pinned canonical-ai-demo presentation layer, in vanilla JavaScript with no build step, and prove A1 in a real browser.",
+      "dependsOn": [
+        "S09"
+      ],
+      "briefRefs": [
+        "Canonical demo UI",
+        "Presenter screen",
+        "Five-minute presenter path",
+        "BRIEF-CHANGES 3, 7",
+        "A1"
+      ],
+      "acceptanceCriteria": [
+        "Clone the pinned commit outside the repository and confirm it exists and contains web/index.html and web/app.js. Adapt only the presentation layer, and add a source attribution line to README.md.",
+        "The screen is titled Branch upgrade agent, prefills the representative's editable St. Louis and Tulsa request, links the case to its Temporal execution, and keeps the right-aligned user message and left-aligned agent response with the bottom composer.",
+        "The operator is identified as the Acme Telco Business service representative and the branches as customer sites, with fictional data and telecom wording.",
+        "A Branch summary sidebar of 300 px shows each requested site's current speed, requested speed, circuit and router limits, and outcome as evidence arrives. At 900 px and below the sidebar is hidden and the same facts stay accessible in the conversation.",
+        "The inline progress card shows the active lookup and its actual attempts with compact status rows. The five St. Louis HTTP results can be expanded. State survives refresh and a Worker restart.",
+        "The inline approval card shows the existing service, old and new speeds and eligible sites beside Approve and Reject. After a successful Signal send it shows 'Approval received by Temporal' across refresh with the order count at zero while the Worker is offline. The order receipt appears when the telecom API actually issues it.",
+        "New case and Demo controls buttons sit at the top right. The drawer holds execution mode, Worker status, St. Louis lookup fault, Tulsa router fault and lost order response. Featured defaults are the St. Louis fault on and lost order response off. The drawer shows the crash command when the case awaits approval and the restart command when the Worker is offline.",
+        "Pending, rejected, blocked, completed and error outcomes are visually distinct. The actual execution mode is labeled on screen.",
+        "The page uses background #0c0c10, panel surfaces #16161d, accent #8257e8, the Inter and system font stack, subtle borders, pill buttons and a 760 px maximum transcript width, and reuses the source's responsive and reduced-motion rules.",
+        "The Playwright test for A1 passes in rehearsal mode and checks persisted orders as well as screen text."
+      ],
+      "verification": [
+        "./scripts/start.sh --rehearsal",
+        ".venv/bin/pytest tests/browser -q -k test_a01_",
+        "./scripts/stop.sh"
+      ],
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "S11",
+      "priority": 11,
+      "title": "Worker crash at the approval wait",
+      "description": "Prove the one scripted crash: kill the Worker at the approval wait, approve offline, refresh, restart and complete.",
+      "dependsOn": [
+        "S10"
+      ],
+      "briefRefs": [
+        "Agent crash at approval",
+        "Offline approval",
+        "Five-minute presenter path",
+        "BRIEF-CHANGES 2",
+        "A2"
+      ],
+      "acceptanceCriteria": [
+        "The test waits for the visible Awaiting approval state with all lookups finished and the order count at zero, then runs the presenter's worker-crash.sh and confirms the Worker is offline while the web app, Temporal and telecom API stay up.",
+        "While the Worker is down the test approves in the browser and refreshes. The page shows Temporal received the decision, and the telecom API records zero submission attempts and zero orders.",
+        "After worker-start.sh the Workflow ID and Run ID are unchanged, exactly one decision is applied, completed model and lookup call counts are unchanged, and the database shows one St. Louis order and zero Tulsa orders.",
+        "All lookup retries in this test happen with the Worker online."
+      ],
+      "verification": [
+        ".venv/bin/pytest tests/recovery -q -k test_a02_"
+      ],
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "S12",
+      "priority": 12,
+      "title": "End-to-end business outcomes in rehearsal mode",
+      "description": "Run the remaining acceptance outcomes through the real processes with database evidence.",
+      "dependsOn": [
+        "S11"
+      ],
+      "briefRefs": [
+        "Acceptance tests A3 to A7, A11, A12",
+        "Product behavior 3, 5, 7"
+      ],
+      "acceptanceCriteria": [
+        "A3: lost-response injection alone in a fresh case with the Worker up. The first attempt committed then errored, the second used the same key and receipt, and the database shows St. Louis 1 and Tulsa 0. With injection off one submission suffices.",
+        "A4, A5, A6 and A11 pass as specified, including reject, Tulsa at 1 Gbps, St. Louis at 2 Gbps, Tulsa only at 100 Mbps, missing speed, unknown site, missing inventory, St. Louis at 50 Mbps, below 50 Mbps and an unavailable current-speed record.",
+        "A7: a transient model failure recovers within budget, a permanently unavailable lookup and invalid or repeated tool choices stop with a visible reason and zero orders.",
+        "A12: with both faults selected and the Worker up, each lookup shows four 503 responses then one 200 under SDK attempts 1 to 5 with one Activity ID, correct evidence and no extra model decision. Fault-off lookups succeed on the first request in an independent fresh case, and counters are isolated by case and tool.",
+        "Every test asserts persisted orders, not only screen text."
+      ],
+      "verification": [
+        ".venv/bin/pytest tests/e2e -q"
+      ],
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "S13",
+      "priority": 13,
+      "title": "Isolated test runner, reset and full-stack restart",
+      "description": "Implement test.sh with isolated processes, reset.sh with its refusals, and prove the lifecycle contracts in A8.",
+      "dependsOn": [
+        "S12"
+      ],
+      "briefRefs": [
+        "Commands Codex must deliver: test.sh, reset.sh",
+        "BRIEF-CHANGES 6",
+        "A8"
+      ],
+      "acceptanceCriteria": [
+        "test.sh runs unit, integration, browser and recovery tests against the presenter-supplied Temporal endpoint with a unique task queue and Workflow ID prefix, separate ports and a separate data directory per invocation. It stops only its own processes, returns nonzero on failure and leaves a presenter's case intact.",
+        "reset.sh with no flag explains the effect and changes nothing. With --yes it clears and reseeds only this demo's business data, refuses when the app is running, when open demo cases exist or when either cannot be checked, and leaves Temporal history intact.",
+        "A8: stop all three processes while a case awaits approval, confirm Temporal is still reachable, restart, and approval still works. Run the suite during an existing presenter case and the case stays intact. Start and stop each component independently, repeat starts and stops, handle stale process IDs, check scoped reset and retained Temporal history. Pointing startup at an unused port gives a clear connection failure and launches nothing there."
+      ],
+      "verification": [
+        "./scripts/test.sh",
+        ".venv/bin/pytest tests/lifecycle -q -k test_a08_"
+      ],
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "S14",
+      "priority": 14,
+      "title": "README, RUNBOOK, TALK_TRACK and the style check",
+      "description": "Write the documentation in the canonical-ai-demo format and add the style check script.",
+      "dependsOn": [
+        "S13"
+      ],
+      "briefRefs": [
+        "Five-minute presenter path",
+        "Build order and handoff 5",
+        "BRIEF-CHANGES 3, 8"
+      ],
+      "acceptanceCriteria": [
+        "README.md covers prerequisites including a running Temporal Service, supported platforms, first-run downloads, pinned versions, the pinned model, commands, layout and the canonical UI attribution line.",
+        "RUNBOOK.md has setup, the beat-by-beat path with the code location of each beat, fault injection and troubleshooting.",
+        "TALK_TRACK.md uses Tell, Show, Tell beats with spoken lines in quotes, an overview, three takeaways, Q and A, stall guidance and reset. It covers the main path, the separate order-retry demonstration and the alternate requests, and it names no one.",
+        "scripts/check-style.sh scans README.md, RUNBOOK.md, TALK_TRACK.md, CONTRACT.md, VERIFICATION-REPORT.md if present, app, worker, services, shared, scripts, tests and the Makefile for em dashes, en dashes and emoji. It exits 1 and prints file and line on any hit, exits 2 if a required path is missing, and exits 0 only when every path was scanned and clean. If a gitignored .style-denylist file exists, it also fails on any name listed there, one per line. It never scans BUILD-BRIEF.md, BRIEF-CHANGES.md, CLAUDE.md, PROMPT.md, prd.json or progress.txt."
+      ],
+      "verification": [
+        "./scripts/check-style.sh"
+      ],
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "S15",
+      "priority": 15,
+      "title": "Five-minute rehearsal in a real browser",
+      "description": "Rehearse the full presenter path from an empty data directory and record the result.",
+      "dependsOn": [
+        "S14"
+      ],
+      "briefRefs": [
+        "Five-minute presenter path",
+        "Build order and handoff 4",
+        "A10"
+      ],
+      "acceptanceCriteria": [
+        "From an empty app data directory, run the documented startup commands, then the full path with the St. Louis fault, worker-crash.sh at the Awaiting approval screen, offline approval, refresh and worker-start.sh.",
+        "Record elapsed time after setup, the startup commands, app and Temporal Web UI URLs, correlated Workflow, Run and order IDs, and any presenter-visible rough edges.",
+        "Also run a warm restart and a second fresh case, and record the measured warm startup time."
+      ],
+      "verification": [
+        ".venv/bin/pytest tests/browser -q -k test_a10_"
+      ],
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "S16",
+      "priority": 16,
+      "title": "Canonical UI comparison",
+      "description": "Capture the telecom UI and the pinned canonical frontend at desktop and narrow widths and record the comparison.",
+      "dependsOn": [
+        "S15"
+      ],
+      "briefRefs": [
+        "Canonical demo UI",
+        "BRIEF-CHANGES 7",
+        "A13"
+      ],
+      "acceptanceCriteria": [
+        "Browser captures cover the opening prompt, retry log, approval, receipt and controls drawer at a desktop width and a narrow width, saved where the report can reference them.",
+        "At desktop width the sidebar, centered chat, message styles, bottom composer and drawer are checked against the source. At narrow width the branch evidence, retry rows and approval controls stay accessible without horizontal scrolling.",
+        "The reference is rendered at the pinned commit if it can be shown without its backend. Otherwise the comparison is against CSS values in its source and the limitation is recorded."
+      ],
+      "verification": [
+        ".venv/bin/pytest tests/browser -q -k test_a13_"
+      ],
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "S17",
+      "priority": 17,
+      "title": "Live OpenAI path",
+      "description": "Run the same Workflow against OpenAI through the live provider and run both live prompts.",
+      "dependsOn": [
+        "S13"
+      ],
+      "briefRefs": [
+        "Product behavior 6",
+        "OpenAI configuration",
+        "BRIEF-CHANGES 5",
+        "A9"
+      ],
+      "acceptanceCriteria": [
+        "OPENAI_API_KEY is read from the Worker's environment. OPENAI_MODEL overrides a documented, tested default that supports tool calls. The model is chosen by checking the OpenAI documentation and testing it. If no key is available, write BLOCKED with that reason and stop this story.",
+        "start.sh --live verifies the Temporal endpoint, Namespace and model configuration, starts the processes and reports ready. A missing key or an unavailable model prints the specific error and exits nonzero.",
+        "test.sh --live runs end-to-end tests on the real OpenAI API, exercises at least one real model-selected inventory tool, and reports a missing key, unavailable model or provider error explicitly.",
+        "A9: the main request and a paraphrase of the Tulsa-only request assert valid tool calls and correct business outcomes independent of call order and exact wording. Record the model ID, installed integration versions, Workflow and Run IDs, the plugin-generated model Activity, the registered inventory tool Activities, tool results and final outcomes.",
+        "No key appears in the browser, Workflow inputs, history, logs or reports. Mode is always labeled and never switches silently."
+      ],
+      "verification": [
+        "./scripts/start.sh --live",
+        "./scripts/stop.sh",
+        "./scripts/test.sh --live"
+      ],
+      "passes": false,
+      "notes": ""
+    },
+    {
+      "id": "S18",
+      "priority": 18,
+      "title": "Verification report",
+      "description": "Write VERIFICATION-REPORT.md from actual results.",
+      "dependsOn": [
+        "S15",
+        "S16"
+      ],
+      "briefRefs": [
+        "Build order and handoff 5",
+        "BRIEF-CHANGES 9, 10"
+      ],
+      "acceptanceCriteria": [
+        "Lists prerequisites, first-run downloads, measured warm startup time and commands executed.",
+        "Lists pass, fail, blocked or untested for each of A1 to A15 with evidence, and references the A13 screenshots.",
+        "Includes a sample case ID and order receipt.",
+        "Names the platforms and models actually exercised, the installed integration versions, and marks every untested platform or model as untested. If S17 was blocked, A9 is blocked and the report says why.",
+        "States that a passing rehearsal does not establish a passing live demo."
+      ],
+      "verification": [
+        "test -s VERIFICATION-REPORT.md",
+        "./scripts/check-style.sh"
+      ],
+      "passes": false,
+      "notes": ""
+    }
+  ]
+}

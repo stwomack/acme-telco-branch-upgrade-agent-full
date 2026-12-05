@@ -1,0 +1,1 @@
+# progress.txt: running log for telecom-branch-upgrade-agent, one entry per iteration
