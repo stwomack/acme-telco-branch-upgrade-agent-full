@@ -95,7 +95,8 @@ def web_app(tmp_path_factory) -> WebApp:
     data_dir = tmp_path_factory.mktemp("web-data")
     store = CaseStore(data_dir / "web.sqlite3")
     port = free_port()
-    server = uvicorn.Server(uvicorn.Config(create_web_app(store), host="127.0.0.1", port=port, log_level="warning"))
+    settings = load_settings({"DATA_DIR": str(data_dir), "WEB_PORT": str(port), "DEMO_MODE": "rehearsal"})
+    server = uvicorn.Server(uvicorn.Config(create_web_app(settings, store), host="127.0.0.1", port=port, log_level="warning"))
     thread = threading.Thread(target=server.run, daemon=True)
     thread.start()
     base = f"http://127.0.0.1:{port}"

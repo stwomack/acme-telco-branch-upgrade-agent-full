@@ -133,3 +133,19 @@ Commands: .venv/bin/pytest tests/approval -q 9 passed in 10 s (duplicates/confli
   seq ignored). Regression: tests/workflow + other suites 122 passed.
 Gotchas: the offline test stops the Worker gracefully; the SIGKILL crash path comes in S11. When the Worker is down, Queries would hang,
   so tests poll the projection, never the Workflow.
+
+## 2026-12-05 S08 Web app, case lifecycle and CONTRACT.md: PASS
+Temporal check: localhost:7233 default answered.
+Changed: app/main.py (full API), app/__main__.py, app/static/index.html (placeholder until S10), shared/modes.py, worker/__main__.py
+  (Worker process with a loopback status endpoint), worker/contract.py and worker/rehearsal.py now take mode names from shared/modes.py,
+  CONTRACT.md, tests/app (conftest runs `python -m app` and `python -m worker` as subprocesses; 12 tests), tests/contract (A15, 7 tests),
+  tests/support.py (web app fixture uses the new create_app signature).
+Design: submit token -> deterministic case ID, so a double click, a retried request or a retry after the web app crashed between insert and
+  start all reach one Workflow (USE_EXISTING). Model resolved by the web app (shared/modes.resolve_model) and stored with the case, then sent
+  in the Workflow input. Worker status comes from GET <worker_status_url>/health with a 1 s timeout, never a Query; a killed Worker reads
+  offline immediately. GET /api/cases/{id} reconciles a stale projection when the Workflow has closed by reading the result from history
+  (no Worker needed). The web app pops OPENAI_API_KEY at import of create_app and in __main__; /health reports openai_key_in_env.
+  DEFAULT_LIVE_MODEL is gpt-5-mini as a placeholder; S17 must verify a tool-calling model against the OpenAI docs and a live run.
+Commands: .venv/bin/pytest tests/app tests/contract -q 19 passed in 5 s. Full suite .venv/bin/pytest tests -q 150 passed in 127 s.
+Gotchas: S09 start.sh must also strip OPENAI_API_KEY from the web app and telecom API environments (the process's initial environ block is
+  still visible to ps even after os.environ.pop). The Worker shares DATA_DIR with the web app only to read mode.json; it owns no SQLite file.

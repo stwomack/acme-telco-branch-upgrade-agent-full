@@ -20,6 +20,7 @@ from typing import Any
 from agents import Model, ModelProvider, ModelResponse
 from temporalio.openai_agents.testing import ResponseBuilders, TestModelProvider
 
+from shared.modes import REHEARSAL_MODEL_NAME  # noqa: F401
 from worker.agent import (
     TOOL_GET_CIRCUIT_CAPACITY,
     TOOL_GET_CURRENT_SERVICE_SPEED,
@@ -27,7 +28,6 @@ from worker.agent import (
     parse_test_behaviors,
 )
 
-REHEARSAL_MODEL_NAME = "scripted-rehearsal"
 
 TOOL_ORDER = (TOOL_GET_CURRENT_SERVICE_SPEED, TOOL_GET_CIRCUIT_CAPACITY, TOOL_GET_ROUTER_CAPACITY)
 

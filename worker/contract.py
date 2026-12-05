@@ -4,6 +4,8 @@ The web app does not import this module. It uses the same strings, and a test
 checks that CONTRACT.md and these constants agree.
 """
 
+from shared.modes import MODE_LIVE, MODE_REHEARSAL  # noqa: F401
+
 WORKFLOW_TYPE = "BranchUpgradeCase"
 SIGNAL_SUBMIT_DECISION = "submit_decision"
 QUERY_CASE_STATE = "get_case_state"
@@ -22,9 +24,6 @@ TERMINAL_STATUSES = (STATUS_NEEDS_CLARIFICATION, STATUS_COMPLETED, STATUS_REJECT
 
 DECISION_APPROVE = "approve"
 DECISION_REJECT = "reject"
-
-MODE_LIVE = "live"
-MODE_REHEARSAL = "rehearsal"
 
 # Workflow input keys
 INPUT_KEYS = ("case_id", "request_text", "mode", "model", "faults", "submit_token", "test_behaviors")

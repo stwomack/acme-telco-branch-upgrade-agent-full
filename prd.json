@@ -247,8 +247,8 @@
       "verification": [
         ".venv/bin/pytest tests/app tests/contract -q"
       ],
-      "passes": false,
-      "notes": ""
+      "passes": true,
+      "notes": "app/main.py full API (POST/GET /api/cases, GET /api/cases/{id} with reconcile of closed Workflows from history, POST decision, GET attempts passthrough, GET /api/worker-status from the Worker's own status endpoint, GET /api/config, pages / and /cases/{id}, POST /internal/cases/{id}/state). Case ID = WORKFLOW_ID_PREFIX + sha256(submit_token)[:12]; start_workflow with id_conflict_policy USE_EXISTING and id_reuse_policy REJECT_DUPLICATE. app/__main__.py (python -m app) pops OPENAI_API_KEY. shared/modes.py (mode.json in DATA_DIR, DEMO_MODE fallback, resolve_model: scripted-rehearsal or OPENAI_MODEL or gpt-5-mini pending S17 verification). worker/__main__.py (python -m worker, status endpoint on WORKER_STATUS_PORT, refuses live mode without key). CONTRACT.md with names, payload tables, tool behavior table and HTTP API. Test options (test_behaviors/test_switches) only with APP_ENABLE_TEST_OPTIONS=1."
     },
     {
       "id": "S09",
